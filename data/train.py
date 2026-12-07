@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10,<3.13"
-# dependencies = ["adaption>=0.9.0", "huggingface_hub"]
+# dependencies = ["adaption>=0.9.0", "huggingface_hub", "zstandard"]
 # ///
 """Train one arm with AutoScientist on rows that came out of Adaptive Data and the code filter.
 
@@ -63,6 +63,13 @@ if run.status != "succeeded" or not run.download_available:
     raise SystemExit(1)
 with client.autoscientist.with_streaming_response.download(run.id) as response:
     response.stream_to_file("/tmp/adapter.tgz")
+magic = open("/tmp/adapter.tgz", "rb").read(4)
+print(f"ARCHIVE bytes={os.path.getsize('/tmp/adapter.tgz')} magic={magic.hex()}", flush=True)
+if magic == bytes.fromhex("28b52ffd"):  # zstandard, which tarfile cannot read before Python 3.14
+    import zstandard
+    with open("/tmp/adapter.tgz", "rb") as f, open("/tmp/adapter.tar", "wb") as g:
+        zstandard.ZstdDecompressor().copy_stream(f, g)
+    os.replace("/tmp/adapter.tar", "/tmp/adapter.tgz")
 with tarfile.open("/tmp/adapter.tgz") as a:
     a.extractall("/tmp/adapter")
 files = [os.path.join(d, f) for d, _, fs in os.walk("/tmp/adapter") for f in fs]
