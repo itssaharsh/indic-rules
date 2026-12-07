@@ -8,8 +8,9 @@ Tasks come from databricks/databricks-dolly-15k (CC BY-SA 3.0): instructions tha
 The rule sentences are ours. A rule argument that is a number survives translation as it is. A rule argument that is
 a word does not, so every such word is written inside double quotes and data/verify_rows.py reads it back from the
 translated prompt before checking the answer. Four rule types (HELD_OUT) are never written: they are the unseen rule
-types at test time. Version 1 of the dataset (the 500-prompt pilot) had only the twelve rule types with numeric or no
-arguments; this file writes version 2.
+types at test time. Version 1 of the dataset (a 500-prompt pilot) had only the twelve rule types with numeric or no
+arguments; version 2 (a 500-prompt pilot) had the twenty rule types with small arguments (3 to 12 sentences, 60 to 300
+words, two keywords); this file writes version 3, the same twenty rule types with wide argument ranges.
     hf jobs uv run --flavor cpu-basic -s HF_TOKEN -e OUT_REPO=<private dataset> -e ROWS=1500 data/make_source.py
 """
 import glob, io, json, os, random, re, sys, urllib.request, zipfile
@@ -35,32 +36,32 @@ RULES = {
          "Your answer must have {num_paragraphs} paragraphs, separated from each other by the divider ***.",
          "Split the answer into {num_paragraphs} paragraphs. Use *** on its own between two paragraphs."]),
     "length_constraints:number_sentences": (
-        lambda r: (lambda rel: {"relation": rel, "num_sentences": r.randint(4, 10) if rel == "less than" else r.randint(3, 12)})(r.choice(REL)),
+        lambda r: (lambda rel: {"relation": rel, "num_sentences": r.randint(3, 30) if rel == "less than" else r.randint(3, 25)})(r.choice(REL)),
         ["Use {relation} {num_sentences} sentences.",
          "The whole answer should be {relation} {num_sentences} sentences long.",
          "Keep to {relation} {num_sentences} sentences in total."]),
     "length_constraints:number_words": (
-        lambda r: (lambda rel: {"relation": rel, "num_words": r.randrange(60, 260, 10) if rel == "less than" else r.randrange(80, 310, 10)})(r.choice(REL)),
+        lambda r: (lambda rel: {"relation": rel, "num_words": r.randrange(30, 510, 10) if rel == "less than" else r.randrange(50, 410, 10)})(r.choice(REL)),
         ["Answer in {relation} {num_words} words.",
          "Your answer should contain {relation} {num_words} words.",
          "The word count of the answer must be {relation} {num_words}."]),
     "detectable_format:number_bullet_lists": (
-        lambda r: {"num_bullets": r.randint(2, 6)},
+        lambda r: {"num_bullets": r.randint(1, 8)},
         ["Give exactly {num_bullets} bullet points, written as markdown bullets like this: * a point.",
          "The answer must contain exactly {num_bullets} markdown bullet points (each line starting with * ).",
          "Use a bulleted list with exactly {num_bullets} items; start each item with * ."]),
     "detectable_format:number_highlighted_sections": (
-        lambda r: {"num_highlights": r.randint(2, 4)},
+        lambda r: {"num_highlights": r.randint(1, 6)},
         ["Highlight at least {num_highlights} parts of the answer with markdown, like *highlighted part*.",
          "Mark at least {num_highlights} phrases with asterisks, for example *important phrase*.",
          "At least {num_highlights} sections must be highlighted in markdown, i.e. *highlighted section*."]),
     "detectable_content:number_placeholders": (
-        lambda r: {"num_placeholders": r.randint(2, 5)},
+        lambda r: {"num_placeholders": r.randint(1, 8)},
         ["Leave at least {num_placeholders} placeholders in square brackets, such as [name].",
          "Include at least {num_placeholders} placeholders written in square brackets, for example [address].",
          "The text must contain at least {num_placeholders} bracketed placeholders like [date]."]),
     "detectable_content:postscript": (
-        lambda r: {"postscript_marker": "P.S."},
+        lambda r: {"postscript_marker": r.choice(["P.S.", "P.P.S"])},
         ['At the end, add a postscript that starts with "{postscript_marker}"',
          'Finish with a postscript beginning with "{postscript_marker}"',
          'After the main text, add a short note that starts with "{postscript_marker}"']),
@@ -90,27 +91,27 @@ RULES = {
          "Write two distinct responses. Put ****** between them and nowhere else.",
          "Provide two alternative answers, separated only by ******."]),
     "keywords:existence": (
-        lambda r: {"keywords": r.sample(NOUNS, 2)},
-        ['Include the words "{keywords[0]}" and "{keywords[1]}" in your answer.',
-         'Your answer must contain both of these words: "{keywords[0]}", "{keywords[1]}".',
-         'Make sure the words "{keywords[0]}" and "{keywords[1]}" both appear in the answer.']),
+        lambda r: {"keywords": r.sample(NOUNS, r.randint(1, 3))},
+        ['Include each of these words in your answer: {listed}.',
+         'Your answer must contain every one of these words: {listed}.',
+         'Make sure each of the following words appears in the answer: {listed}.']),
     "keywords:forbidden_words": (
-        lambda r: {"forbidden_words": r.sample(COMMON, 2)},
-        ['Do not use the words "{forbidden_words[0]}" or "{forbidden_words[1]}" anywhere in the answer.',
-         'The answer must not contain the words "{forbidden_words[0]}" and "{forbidden_words[1]}".',
-         'Avoid these two words completely: "{forbidden_words[0]}", "{forbidden_words[1]}".']),
+        lambda r: {"forbidden_words": r.sample(COMMON, r.randint(1, 4))},
+        ['Do not use any of these words anywhere in the answer: {listed}.',
+         'The answer must not contain any of the following words: {listed}.',
+         'Avoid these words completely: {listed}.']),
     "keywords:frequency": (
-        lambda r: (lambda rel: {"relation": rel, "keyword": r.choice(NOUNS), "frequency": r.randint(2, 3) if rel == "less than" else r.randint(2, 5)})(r.choice(REL)),
+        lambda r: (lambda rel: {"relation": rel, "keyword": r.choice(NOUNS), "frequency": r.randint(2, 4) if rel == "less than" else r.randint(1, 8)})(r.choices(REL, weights=[30, 70])[0]),
         ['The word "{keyword}" must appear {relation} {frequency} times in the answer.',
          'Use the word "{keyword}" {relation} {frequency} times.',
          'In your answer, the word "{keyword}" should occur {relation} {frequency} times.']),
     "length_constraints:nth_paragraph_first_word": (
-        lambda r: (lambda n: {"num_paragraphs": n, "nth_paragraph": r.randint(1, n), "first_word": r.choice(STARTERS)})(r.randint(2, 5)),
+        lambda r: (lambda n: {"num_paragraphs": n, "nth_paragraph": r.randint(1, n), "first_word": r.choice(STARTERS)})(r.randint(2, 6)),
         ['Write {num_paragraphs} paragraphs, separated only by two line breaks. Paragraph {nth_paragraph} must begin with the word "{first_word}".',
          'The answer must have {num_paragraphs} paragraphs with a blank line between them, and paragraph number {nth_paragraph} has to start with the word "{first_word}".',
          'Give {num_paragraphs} paragraphs (one empty line between paragraphs). Start paragraph {nth_paragraph} with the word "{first_word}".']),
     "detectable_format:multiple_sections": (
-        lambda r: {"section_spliter": r.choice(["Section", "Part", "Chapter"]), "num_sections": r.randint(2, 5)},
+        lambda r: {"section_spliter": r.choice(["Section", "Part", "Chapter"]), "num_sections": r.randint(2, 6)},
         ['Divide the answer into {num_sections} sections. Begin each section with the word "{section_spliter}" followed by its number.',
          'The answer must have {num_sections} sections; mark the start of every section with "{section_spliter}" and the section number.',
          'Organise the answer in {num_sections} numbered sections, each one starting with "{section_spliter}" and then its number.']),
@@ -130,10 +131,10 @@ RULES = {
          "Write the whole answer in English, using only capital letters.",
          "The answer has to be in English, all in upper case."]),
 }
-# rule -> (argument written in double quotes, how many quoted pieces); verify_rows.py reads these back after translation
-QUOTED = {"detectable_content:postscript": ("postscript_marker", 1), "keywords:existence": ("keywords", 2),
-          "keywords:forbidden_words": ("forbidden_words", 2), "keywords:frequency": ("keyword", 1),
-          "length_constraints:nth_paragraph_first_word": ("first_word", 1), "detectable_format:multiple_sections": ("section_spliter", 1)}
+# rule -> the argument written in double quotes (a word or a list of words); verify_rows.py reads it back after translation
+QUOTED = {"detectable_content:postscript": "postscript_marker", "keywords:existence": "keywords",
+          "keywords:forbidden_words": "forbidden_words", "keywords:frequency": "keyword",
+          "length_constraints:nth_paragraph_first_word": "first_word", "detectable_format:multiple_sections": "section_spliter"}
 REPEAT = "combination:repeat_prompt"
 PARAS = {"length_constraints:number_paragraphs", "length_constraints:nth_paragraph_first_word"}  # two ways to count paragraphs
 OTHER_LANGUAGE = {"language:response_language", "change_case:english_capital"}  # the answer is not in the prompt's language
@@ -209,18 +210,20 @@ if __name__ == "__main__":
         rules = [{"id": k, "kwargs": RULES[k][0](r)} for k in pick_rules(r)]
         prompt = task
         for x in rules:
-            if x["id"] in QUOTED:
-                x["quoted"] = QUOTED[x["id"]]
+            words = x["kwargs"].get(QUOTED.get(x["id"]))
+            if words:
+                x["quoted"] = (QUOTED[x["id"]], len(words) if isinstance(words, list) else 1)
             if x["id"] == REPEAT:
                 x["kwargs"] = {"prompt_to_repeat": prompt}
-            sentence = r.choice(RULES[x["id"]][1]).format(**x["kwargs"], language_name=ANSWER_LANGS.get(x["kwargs"].get("language")))
+            sentence = r.choice(RULES[x["id"]][1]).format(**x["kwargs"], language_name=ANSWER_LANGS.get(x["kwargs"].get("language")),
+                                                             listed=", ".join(f'"{w}"' for w in words) if isinstance(words, list) else None)
             prompt += ("\n\n" if x is rules[0] or x["id"] == REPEAT else " ") + sentence
         assert prompt.count('"') == 2 * sum(x.get("quoted", (0, 0))[1] for x in rules), prompt
         rows.append({"id": f"s{i:06d}", "prompt": prompt, "task": task, "rules": json.dumps(rules)})
     checker_ok(rows)
     assert all(x["id"] in RULES for row in rows for x in json.loads(row["rules"]))
     os.makedirs("/tmp/source", exist_ok=True)
-    name = f"/tmp/source/source-v2-{ROWS}.jsonl"
+    name = f"/tmp/source/source-v3-{ROWS}.jsonl"
     with open(name, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in rows)
     counts = {}

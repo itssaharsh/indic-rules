@@ -51,9 +51,10 @@ if os.environ.get("RUN") != "1":
     raise SystemExit
 
 t0 = time.time()
-run = client.datasets.adapt(dataset_id, **spec)
-status = client.datasets.wait_for_completion(dataset_id, timeout=6 * 3600)
-print(f"ADAPT run={run.run_id} status={status.status} minutes={(time.time() - t0) / 60:.0f}", flush=True)
+if os.environ.get("DOWNLOAD_ONLY") != "1":  # set it with DATASET_ID to fetch a run that is already going, without paying twice
+    print(f"ADAPT-STARTED run={client.datasets.adapt(dataset_id, **spec).run_id}", flush=True)
+status = client.datasets.wait_for_completion(dataset_id, timeout=20 * 3600)
+print(f"ADAPT status={status.status} minutes={(time.time() - t0) / 60:.0f}", flush=True)
 os.makedirs("/tmp/adapted", exist_ok=True)
 client.datasets.download(dataset_id, file_format="jsonl").write_to_file("/tmp/adapted/raw")
 files = ["/tmp/adapted/raw"]

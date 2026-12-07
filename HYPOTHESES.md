@@ -52,3 +52,18 @@ What changes because of this, decided before training anything on it:
 2. The held-out rule types become four, one from each family that also has a trained rule type: `change_case:english_lowercase`, `detectable_format:constrained_response`, `keywords:letter_frequency`, `startend:end_checker`. The earlier list of thirteen is withdrawn; the pilot's result on it is reported as above.
 3. These decisions were made after reading scores on the translated test splits, so those splits are no longer an untouched test. Two sets nobody here has scored yet stay untouched until the final adapter is chosen, and are then run once: the natively written IndicIFEval subset (`indicifeval-ground`) and `nvidia/IFEval-Hi`. The final table reports both next to the translated splits.
 4. Hypotheses 1 to 6 stand as written and are marked held or failed for the version 2 adapter; version 1 rows stay in the table.
+
+## Amendment 2, written 7 Dec 2026 about 23:15 UTC, before any version 3 adapter was trained
+
+Dataset version 2 pilot (500 prompts, 20 rule types, 4,072 verified rows), plain LoRA with library defaults, Qwen3.5-4B, all 29 translated splits, difference against the base with 95% intervals:
+
+| | English | 14 native | 9 trained languages | 5 unseen languages | 14 Roman |
+|---|---|---|---|---|---|
+| version 2 pilot | -4.9 [-8.0, -2.0] | +7.7 [5.6, 9.7] | +8.6 [6.3, 10.9] | +5.9 [3.3, 8.5] | +7.2 [5.7, 8.7] |
+
+Per rule on native-script splits (instruction level): the 12 rule types of version 1 go from 67.0 to 74.3, the 8 added in version 2 from 61.9 to 69.2, the 4 never trained from 68.4 to 69.3. English still falls (hypothesis 6 fails so far), and two trained rule types show no gain: word counts (53 to 53) and keyword frequency (70 to 59).
+
+What changes because of this, decided before training anything on it:
+
+1. Version 3 keeps the 20 rule types and the 4 held-out rule types and widens the argument ranges, because version 2 wrote only small arguments (3 to 12 sentences, 60 to 300 words, exactly two keywords, a keyword at most 5 times): sentences 3 to 30, words 30 to 500, 1 to 3 keywords, 1 to 4 forbidden words, keyword frequency up to 8 and "at least" in 70% of cases, 1 to 8 bullets and placeholders, 1 to 6 highlights, the markers "P.S." and "P.P.S". I chose these after reading the argument ranges in the benchmark's English split, which are those of the public English IFEval; this is one more use of the translated test splits, and the two untouched sets named in amendment 1 stay untouched.
+2. Marathi rows: the builder read 50 pilot answers himself (`qa/read1-filled.csv`). Of the rows the checker passed, 17 of 20 Hindi and 8 of 20 Marathi answers read naturally. His call: keep Marathi rows only if they measurably help. The version 2 pilot adapter is therefore trained twice, with and without Marathi rows, and the full run starts without Marathi.
