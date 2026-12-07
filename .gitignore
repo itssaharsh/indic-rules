@@ -1,0 +1,10 @@
+.env
+.env.*
+*.key
+kaggle.json
+__pycache__/
+.venv/
+data/raw/
+*.tgz
+*.safetensors
+graphify-out/
