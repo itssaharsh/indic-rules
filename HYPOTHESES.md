@@ -32,7 +32,7 @@ Every arm in one table with a 95% bootstrap interval: base; base with a system-p
 - Languages: Assamese, Kannada, Nepali, Odia, Sanskrit. Script: all Roman-script text.
 - Rule types: listed in the dataset card before the first training run, chosen without looking at per-type adapter results.
 
-## Amendment 1, written 7 Dec 2026 about 19:50 UTC, before any version 2 adapter was trained
+## Amendment 1, written 7 Dec 2026 about 19:15 UTC, before any version 2 adapter was trained
 
 What the 500-prompt pilot (dataset version 1, twelve rule types) showed on Qwen3.5-4B, all 29 translated splits, 490 prompts each:
 
