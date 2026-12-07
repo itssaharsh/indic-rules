@@ -21,6 +21,9 @@ assert set(ARMS) <= {"plain", "system", "penalty", "think", "long"}, ARMS
 NATIVE = "as bn gu hi kn ml mr ne or pa sa ta te ur".split()
 SPLITS = os.environ.get("SPLITS", "").split() or ["en"] + NATIVE + [f"{l}_roman" for l in NATIVE]
 MAX_NEW, MAX_LONG, MAX_LEN = 1280, 4096, 8192
+ADAPTER = os.environ.get("ADAPTER")  # a LoRA repo on Hugging Face; every arm then runs with it
+LABEL = os.environ.get("LABEL", "")  # names the adapter in output files and result lines
+assert bool(ADAPTER) == bool(LABEL), "set ADAPTER and LABEL together"
 
 
 def checkers():
@@ -49,14 +52,20 @@ def run_model(model):
     utils = checkers()
     docs = [{**d, "split": s} for s in SPLITS for d in load_dataset("ai4bharat/IndicIFEval", "indicifeval-trans", split=s)]
     assert not score(utils, docs[0], "")["prompt_level_loose_acc"], "an empty reply must fail"
-    llm = LLM(model=model, max_model_len=MAX_LEN, gpu_memory_utilization=0.90, seed=0)
+    lora = None
+    if ADAPTER:
+        from huggingface_hub import snapshot_download
+        from vllm.lora.request import LoRARequest
+        lora = LoRARequest(LABEL, 1, snapshot_download(ADAPTER))
+    llm = LLM(model=model, max_model_len=MAX_LEN, gpu_memory_utilization=0.90, seed=0, enable_lora=bool(ADAPTER), max_lora_rank=64)
     os.makedirs(OUT, exist_ok=True)
     for arm in ARMS:
         head = [{"role": "system", "content": SYSTEM_LINE}] if arm == "system" else []
         sp = SamplingParams(temperature=0.0, seed=0, max_tokens=MAX_LONG if arm in ("think", "long") else MAX_NEW,
                             repetition_penalty=1.1 if arm == "penalty" else 1.0)
         kw = {"enable_thinking": arm == "think"}
-        outs = llm.chat([head + [{"role": "user", "content": d["prompt"]}] for d in docs], sp, chat_template_kwargs=kw)
+        outs = llm.chat([head + [{"role": "user", "content": d["prompt"]}] for d in docs], sp, chat_template_kwargs=kw, lora_request=lora)
+        arm = f"{arm}+{LABEL}" if LABEL else arm
         rows, by_split, by_type = [], collections.defaultdict(list), collections.defaultdict(list)
         think = cut = 0
         for d, o in zip(docs, outs):
