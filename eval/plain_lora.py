@@ -18,6 +18,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingA
 REPO, FILE, OUT_MODEL = os.environ["REPO"], os.environ["FILE"], os.environ["OUT_MODEL"]
 MODEL = os.environ.get("MODEL", "Qwen/Qwen3.5-4B")
 MAX_STEPS = int(os.environ.get("MAX_STEPS", "-1"))  # a small number makes a smoke run
+DROP_LANGS = os.environ.get("DROP_LANGS", "").split()  # languages left out of training, to measure what their rows add
 MAX_TOKENS = 1536  # longer rows are dropped, not cut: a cut answer would teach unfinished answers
 END = "<|im_end|>"
 TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]  # the language model's linear layers
@@ -47,6 +48,7 @@ if __name__ == "__main__":
     turn = tok.apply_chat_template([{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}], tokenize=False)
     assert turn.rstrip().endswith("b" + END), "the chat template must close an answer with the token we train on"
     rows = [json.loads(l) for l in open(hf_hub_download(REPO, FILE, repo_type="dataset"), encoding="utf-8")]
+    rows = [r for r in rows if r["lang"] not in DROP_LANGS]
     data = [encode(tok, r) for r in rows]
     first = [t for t in data[0]["labels"] if t != -100]
     assert tok.decode(first) == rows[0]["completion"].strip() + END, "labels must be the answer and nothing else"
