@@ -53,7 +53,7 @@ What changes because of this, decided before training anything on it:
 3. These decisions were made after reading scores on the translated test splits, so those splits are no longer an untouched test. Two sets nobody here has scored yet stay untouched until the final adapter is chosen, and are then run once: the natively written IndicIFEval subset (`indicifeval-ground`) and `nvidia/IFEval-Hi`. The final table reports both next to the translated splits.
 4. Hypotheses 1 to 6 stand as written and are marked held or failed for the version 2 adapter; version 1 rows stay in the table.
 
-## Amendment 2, written 7 Dec 2026 about 23:15 UTC, before any version 3 adapter was trained
+## Amendment 2, written 7 Dec 2026 about 23:07 UTC, before any version 3 adapter was trained
 
 Dataset version 2 pilot (500 prompts, 20 rule types, 4,072 verified rows), plain LoRA with library defaults, Qwen3.5-4B, all 29 translated splits, difference against the base with 95% intervals:
 
