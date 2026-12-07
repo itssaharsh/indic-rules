@@ -18,6 +18,8 @@ from huggingface_hub import HfApi, hf_hub_download
 REPO, NAME, ARM = os.environ["REPO"], os.environ["NAME"], os.environ.get("ARM", "verified")
 MODEL = os.environ.get("MODEL", "Qwen/Qwen3.5-4B")
 MAX_ITER = int(os.environ.get("MAX_ITER", "1"))
+# overrides of AutoScientist's own recipe, as JSON, e.g. {"learning_rate": 1e-4, "n_epochs": 3}; empty = its recipe
+HYPERPARAMS = json.loads(os.environ.get("HYPERPARAMS", "{}"))
 assert ARM in ("verified", "unfiltered")
 
 client = Adaption()
@@ -49,7 +51,8 @@ if not run_id:
         raise SystemExit
     run_id = client.autoscientist.create(dataset_id=dataset_id, model=MODEL, training_method="instruction", max_iterations=MAX_ITER,
                                          augmentation_domain_rows=0, augmentation_general_rows=0,
-                                         idempotency_key=f"{NAME}-{ARM}-{MODEL}-it{MAX_ITER}").id
+                                         **({"hyperparams": HYPERPARAMS} if HYPERPARAMS else {}),
+                                         idempotency_key=f"{NAME}-{ARM}-{MODEL}-it{MAX_ITER}-{os.environ.get('TAG', '')}").id
     print(f"RUN {run_id}", flush=True)
 t0 = time.time()
 while True:
