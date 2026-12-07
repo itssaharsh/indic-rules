@@ -4,8 +4,8 @@
 # ///
 """Baselines on IndicIFEval (AI4Bharat, arXiv 2602.22125), translated subset, at full precision.
 
-Two arms per model: the plain prompt, and one system-prompt line. Decoding follows the benchmark's
-task files: greedy, at most 1,280 new tokens, thinking off. Scores come from the benchmark's own checkers.
+Default arms: the plain prompt, and one system-prompt line. Decoding follows the benchmark's
+task files: greedy, at most 1,280 new tokens, thinking off. ARMS and SPLITS select other arms and splits. Scores come from the benchmark's own checkers.
     hf jobs uv run --flavor a10g-small eval/baseline_indicifeval.py Qwen/Qwen3.5-4B
 """
 import collections, contextlib, glob, io, json, os, sys, urllib.request, zipfile
@@ -15,10 +15,12 @@ WORK = "/tmp/indicifeval"
 OUT = "/tmp/out"
 SYSTEM_LINE = ("Follow every instruction in the user's message exactly, including the ones about "
                "length, format, wording and language.")
-ARMS = ("plain", "system")
+# plain; one system line; repetition penalty 1.1; thinking on; a 4,096-token limit
+ARMS = os.environ.get("ARMS", "plain system").split()
+assert set(ARMS) <= {"plain", "system", "penalty", "think", "long"}, ARMS
 NATIVE = "as bn gu hi kn ml mr ne or pa sa ta te ur".split()
 SPLITS = os.environ.get("SPLITS", "").split() or ["en"] + NATIVE + [f"{l}_roman" for l in NATIVE]
-MAX_NEW, MAX_LEN = 1280, 8192
+MAX_NEW, MAX_LONG, MAX_LEN = 1280, 4096, 8192
 
 
 def checkers():
@@ -48,11 +50,12 @@ def run_model(model):
     docs = [{**d, "split": s} for s in SPLITS for d in load_dataset("ai4bharat/IndicIFEval", "indicifeval-trans", split=s)]
     assert not score(utils, docs[0], "")["prompt_level_loose_acc"], "an empty reply must fail"
     llm = LLM(model=model, max_model_len=MAX_LEN, gpu_memory_utilization=0.90, seed=0)
-    sp = SamplingParams(temperature=0.0, max_tokens=MAX_NEW, seed=0)
-    kw = {"enable_thinking": False}
     os.makedirs(OUT, exist_ok=True)
     for arm in ARMS:
         head = [{"role": "system", "content": SYSTEM_LINE}] if arm == "system" else []
+        sp = SamplingParams(temperature=0.0, seed=0, max_tokens=MAX_LONG if arm in ("think", "long") else MAX_NEW,
+                            repetition_penalty=1.1 if arm == "penalty" else 1.0)
+        kw = {"enable_thinking": arm == "think"}
         outs = llm.chat([head + [{"role": "user", "content": d["prompt"]}] for d in docs], sp, chat_template_kwargs=kw)
         rows, by_split, by_type = [], collections.defaultdict(list), collections.defaultdict(list)
         think = cut = 0
