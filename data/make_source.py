@@ -5,9 +5,11 @@
 """Write English prompts that each carry one to three explicit rules, with the checker arguments for every rule.
 
 Tasks come from databricks/databricks-dolly-15k (CC BY-SA 3.0): instructions that need no context passage.
-The rule sentences are ours. Only rule types whose arguments are
-numbers or nothing are written, because those arguments survive translation; rule types whose arguments are
-words stay out of training and are the held-out rule types at test time.
+The rule sentences are ours. A rule argument that is a number survives translation as it is. A rule argument that is
+a word does not, so every such word is written inside double quotes and data/verify_rows.py reads it back from the
+translated prompt before checking the answer. Four rule types (HELD_OUT) are never written: they are the unseen rule
+types at test time. Version 1 of the dataset (the 500-prompt pilot) had only the twelve rule types with numeric or no
+arguments; this file writes version 2.
     hf jobs uv run --flavor cpu-basic -s HF_TOKEN -e OUT_REPO=<private dataset> -e ROWS=1500 data/make_source.py
 """
 import glob, io, json, os, random, re, sys, urllib.request, zipfile
@@ -15,6 +17,15 @@ import glob, io, json, os, random, re, sys, urllib.request, zipfile
 SEED = 0
 ROWS = int(os.environ.get("ROWS", "1500"))
 REL = ("less than", "at least")
+NOUNS = ("river market teacher bridge garden music winter village doctor train festival school family letter kitchen mountain "
+         "farmer library journey window water friend morning city road book tree health money story child rain shop ticket "
+         "bank field game house office").split()
+assert len(set(NOUNS)) == len(NOUNS)
+COMMON = "very good important people many always because time also really thing best help easy new".split()
+STARTERS = "First Today However Many People Finally Now Often Sometimes Remember".split()
+# answer languages for the response-language rule: none of the five languages held out of training (as, kn, ne, or, sa)
+ANSWER_LANGS = {"bn": "Bengali", "gu": "Gujarati", "hi": "Hindi", "ml": "Malayalam", "mr": "Marathi", "pa": "Punjabi", "ta": "Tamil",
+                "te": "Telugu", "ur": "Urdu", "en": "English", "fr": "French", "es": "Spanish", "de": "German"}
 
 # rule id in IndicIFEval -> (argument sampler, our own wordings). Arguments use the benchmark's own key names.
 RULES = {
@@ -50,9 +61,9 @@ RULES = {
          "The text must contain at least {num_placeholders} bracketed placeholders like [date]."]),
     "detectable_content:postscript": (
         lambda r: {"postscript_marker": "P.S."},
-        ["At the end, add a postscript that starts with P.S.",
-         "Finish with a postscript beginning with P.S.",
-         "After the main text, add a short note that starts with P.S."]),
+        ['At the end, add a postscript that starts with "{postscript_marker}"',
+         'Finish with a postscript beginning with "{postscript_marker}"',
+         'After the main text, add a short note that starts with "{postscript_marker}"']),
     "detectable_format:title": (
         lambda r: {},
         ["Give the answer a title wrapped in double angular brackets, like <<title>>.",
@@ -78,13 +89,59 @@ RULES = {
         ["Give two different answers and separate them with six asterisks: ******.",
          "Write two distinct responses. Put ****** between them and nowhere else.",
          "Provide two alternative answers, separated only by ******."]),
+    "keywords:existence": (
+        lambda r: {"keywords": r.sample(NOUNS, 2)},
+        ['Include the words "{keywords[0]}" and "{keywords[1]}" in your answer.',
+         'Your answer must contain both of these words: "{keywords[0]}", "{keywords[1]}".',
+         'Make sure the words "{keywords[0]}" and "{keywords[1]}" both appear in the answer.']),
+    "keywords:forbidden_words": (
+        lambda r: {"forbidden_words": r.sample(COMMON, 2)},
+        ['Do not use the words "{forbidden_words[0]}" or "{forbidden_words[1]}" anywhere in the answer.',
+         'The answer must not contain the words "{forbidden_words[0]}" and "{forbidden_words[1]}".',
+         'Avoid these two words completely: "{forbidden_words[0]}", "{forbidden_words[1]}".']),
+    "keywords:frequency": (
+        lambda r: (lambda rel: {"relation": rel, "keyword": r.choice(NOUNS), "frequency": r.randint(2, 3) if rel == "less than" else r.randint(2, 5)})(r.choice(REL)),
+        ['The word "{keyword}" must appear {relation} {frequency} times in the answer.',
+         'Use the word "{keyword}" {relation} {frequency} times.',
+         'In your answer, the word "{keyword}" should occur {relation} {frequency} times.']),
+    "length_constraints:nth_paragraph_first_word": (
+        lambda r: (lambda n: {"num_paragraphs": n, "nth_paragraph": r.randint(1, n), "first_word": r.choice(STARTERS)})(r.randint(2, 5)),
+        ['Write {num_paragraphs} paragraphs, separated only by two line breaks. Paragraph {nth_paragraph} must begin with the word "{first_word}".',
+         'The answer must have {num_paragraphs} paragraphs with a blank line between them, and paragraph number {nth_paragraph} has to start with the word "{first_word}".',
+         'Give {num_paragraphs} paragraphs (one empty line between paragraphs). Start paragraph {nth_paragraph} with the word "{first_word}".']),
+    "detectable_format:multiple_sections": (
+        lambda r: {"section_spliter": r.choice(["Section", "Part", "Chapter"]), "num_sections": r.randint(2, 5)},
+        ['Divide the answer into {num_sections} sections. Begin each section with the word "{section_spliter}" followed by its number.',
+         'The answer must have {num_sections} sections; mark the start of every section with "{section_spliter}" and the section number.',
+         'Organise the answer in {num_sections} numbered sections, each one starting with "{section_spliter}" and then its number.']),
+    "combination:repeat_prompt": (
+        lambda r: {},  # prompt_to_repeat is everything above this rule's own paragraph, filled in when the prompt is built
+        ["First repeat the request above word for word, without changing anything, and then give your answer. Do not write anything before the repeated request.",
+         "Begin by copying the request above exactly as it is written; only after that, write your answer.",
+         "Before answering, repeat everything above this line exactly, with no changes and nothing in front of it. Then answer."]),
+    "language:response_language": (
+        lambda r: {"language": r.choice(sorted(ANSWER_LANGS))},
+        ["Answer only in {language_name}; no other language is allowed.",
+         "Your whole answer must be written in {language_name} and in no other language.",
+         "Write the entire answer in {language_name}."]),
+    "change_case:english_capital": (
+        lambda r: {},
+        ["Your entire answer must be in English and in capital letters only.",
+         "Write the whole answer in English, using only capital letters.",
+         "The answer has to be in English, all in upper case."]),
 }
+# rule -> (argument written in double quotes, how many quoted pieces); verify_rows.py reads these back after translation
+QUOTED = {"detectable_content:postscript": ("postscript_marker", 1), "keywords:existence": ("keywords", 2),
+          "keywords:forbidden_words": ("forbidden_words", 2), "keywords:frequency": ("keyword", 1),
+          "length_constraints:nth_paragraph_first_word": ("first_word", 1), "detectable_format:multiple_sections": ("section_spliter", 1)}
+REPEAT = "combination:repeat_prompt"
+PARAS = {"length_constraints:number_paragraphs", "length_constraints:nth_paragraph_first_word"}  # two ways to count paragraphs
+OTHER_LANGUAGE = {"language:response_language", "change_case:english_capital"}  # the answer is not in the prompt's language
+WORDS = set(QUOTED) | {REPEAT}  # rules whose check needs words of the prompt's language in the answer
 SOLO = {"detectable_format:json_format", "startend:quotation", "combination:two_responses"}  # clash with the others
 LENGTH = {"length_constraints:number_sentences", "length_constraints:number_words"}  # at most one per prompt
-HELD_OUT = ["change_case:capital_word_frequency", "change_case:english_capital", "change_case:english_lowercase",
-            "combination:repeat_prompt", "detectable_format:constrained_response", "detectable_format:multiple_sections",
-            "keywords:existence", "keywords:forbidden_words", "keywords:frequency", "keywords:letter_frequency",
-            "language:response_language", "length_constraints:nth_paragraph_first_word", "startend:end_checker"]
+# one rule type from each family that also has a trained rule type
+HELD_OUT = ["change_case:english_lowercase", "detectable_format:constrained_response", "keywords:letter_frequency", "startend:end_checker"]
 assert not set(RULES) & set(HELD_OUT)
 
 
@@ -102,7 +159,8 @@ def tasks():
     for x in load_dataset("databricks/databricks-dolly-15k", split="train"):
         t = x["instruction"].strip()
         ok = (not x["context"].strip() and x["category"] in ("brainstorming", "general_qa", "creative_writing", "open_qa")
-              and 25 <= len(t) <= 300 and t.isascii() and "```" not in t and not re.search(r"translat", t, re.I))
+              and 25 <= len(t) <= 300 and t.isascii() and "```" not in t and '"' not in t and "\n\n" not in t
+              and not re.search(r"translat", t, re.I))
         if ok and norm(t) not in seen and not any(norm(t) in b or b in norm(t) for b in banned if len(b) > 20):
             seen.add(norm(t))
             out.append(t)
@@ -115,11 +173,13 @@ def pick_rules(r):
         return [r.choice(sorted(SOLO))]
     pool, got = sorted(set(RULES) - SOLO), []
     while len(got) < n:
-        k = r.choice(pool)
-        if k in got or (k in LENGTH and LENGTH & set(got)):
-            continue
-        got.append(k)
-    return got
+        k, have = r.choice(pool), set(got)
+        clash = (k in have or any(k in g and g & have for g in (LENGTH, PARAS, OTHER_LANGUAGE))
+                 or (k in OTHER_LANGUAGE and have & WORDS) or (k in WORDS and have & OTHER_LANGUAGE)
+                 or {REPEAT, "length_constraints:nth_paragraph_first_word"} <= have | {k})  # the repeated request would be paragraph 1
+        if not clash:
+            got.append(k)
+    return sorted(got, key=lambda k: k == REPEAT)  # the repeat rule goes last, in a paragraph of its own
 
 
 def checker_ok(rows):
@@ -147,12 +207,20 @@ if __name__ == "__main__":
     rows = []
     for i, task in enumerate(pool[:ROWS]):
         rules = [{"id": k, "kwargs": RULES[k][0](r)} for k in pick_rules(r)]
-        text = " ".join(r.choice(RULES[x["id"]][1]).format(**x["kwargs"]) for x in rules)
-        rows.append({"id": f"s{i:06d}", "prompt": f"{task}\n\n{text}", "task": task, "rules": json.dumps(rules)})
+        prompt = task
+        for x in rules:
+            if x["id"] in QUOTED:
+                x["quoted"] = QUOTED[x["id"]]
+            if x["id"] == REPEAT:
+                x["kwargs"] = {"prompt_to_repeat": prompt}
+            sentence = r.choice(RULES[x["id"]][1]).format(**x["kwargs"], language_name=ANSWER_LANGS.get(x["kwargs"].get("language")))
+            prompt += ("\n\n" if x is rules[0] or x["id"] == REPEAT else " ") + sentence
+        assert prompt.count('"') == 2 * sum(x.get("quoted", (0, 0))[1] for x in rules), prompt
+        rows.append({"id": f"s{i:06d}", "prompt": prompt, "task": task, "rules": json.dumps(rules)})
     checker_ok(rows)
     assert all(x["id"] in RULES for row in rows for x in json.loads(row["rules"]))
     os.makedirs("/tmp/source", exist_ok=True)
-    name = f"/tmp/source/source-{ROWS}.jsonl"
+    name = f"/tmp/source/source-v2-{ROWS}.jsonl"
     with open(name, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in rows)
     counts = {}
