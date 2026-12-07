@@ -19,11 +19,15 @@ NATIVE = "as bn gu hi kn ml mr ne or pa sa ta te ur".split()
 TRAINED = "bn gu hi ml mr pa ta te ur".split()  # languages in the training set
 GROUPS = {"en": ["en"], "native14": NATIVE, "trained9": TRAINED, "unseen5": [l for l in NATIVE if l not in TRAINED],
           "roman14": [f"{l}_roman" for l in NATIVE]}
-# rule types never written into training prompts (data/make_source.py HELD_OUT)
-HELD_OUT = {"change_case:capital_word_frequency", "change_case:english_capital", "change_case:english_lowercase",
-            "combination:repeat_prompt", "detectable_format:constrained_response", "detectable_format:multiple_sections",
-            "keywords:existence", "keywords:forbidden_words", "keywords:frequency", "keywords:letter_frequency",
-            "language:response_language", "length_constraints:nth_paragraph_first_word", "startend:end_checker"}
+# rule types by dataset version (data/make_source.py): the twelve in version 1, the eight added in version 2,
+# and the four never written into a training prompt
+V1 = {"length_constraints:number_paragraphs", "length_constraints:number_sentences", "length_constraints:number_words",
+      "detectable_format:number_bullet_lists", "detectable_format:number_highlighted_sections", "detectable_content:number_placeholders",
+      "detectable_content:postscript", "detectable_format:title", "punctuation:no_comma", "detectable_format:json_format",
+      "startend:quotation", "combination:two_responses"}
+NEVER = {"change_case:english_lowercase", "detectable_format:constrained_response", "keywords:letter_frequency", "startend:end_checker"}
+KINDS = {"v1": "12 rule types of dataset v1", "v2": "8 rule types added in v2", "never": "4 rule types never trained"}
+kind = lambda name: "v1" if name in V1 else "never" if name in NEVER else "v2"
 
 
 def interval(stat, n, rng):
@@ -57,20 +61,25 @@ if __name__ == "__main__":
             types[(s, d["key"])] = d["instruction_id_list"]
 
     folder = snapshot_download(REPO, repo_type="dataset", allow_patterns="indicifeval-baselines/*.jsonl")
-    arms = {}
+    arms, types_by_arm = {}, {}
     for path in sorted(glob.glob(f"{folder}/indicifeval-baselines/*.jsonl")):
         model, arm = os.path.basename(path)[:-6].split("__")
         loose = collections.defaultdict(lambda: np.full(len(keys), np.nan))
-        ok = {h: collections.defaultdict(lambda: np.zeros(len(keys))) for h in ("seen_ok", "seen_n", "held_ok", "held_n")}
+        ok = {f"{h}_{x}": collections.defaultdict(lambda: np.zeros(len(keys))) for h in KINDS for x in ("ok", "n")}
+        by_type = collections.defaultdict(lambda: [0, 0])
         for line in open(path, encoding="utf-8"):
             r = json.loads(line)
             i = pos[r["key"]]
             loose[r["split"]][i] = r["loose"]
             for name, passed in zip(types[(r["split"], r["key"])], r["inst_loose"]):
-                h = "held" if name in HELD_OUT else "seen"
+                h = kind(name)
                 ok[f"{h}_ok"][r["split"]][i] += passed
                 ok[f"{h}_n"][r["split"]][i] += 1
+                g = "en" if r["split"] == "en" else "roman" if r["split"].endswith("_roman") else "native"
+                by_type[(name, g)][0] += passed
+                by_type[(name, g)][1] += 1
         arms[(model, arm)] = (dict(loose), ok)
+        types_by_arm[(model, arm)] = by_type
 
     def rules(ok, h, splits):
         """Instruction-level pass rate over all rules of one kind, pooled over the splits of a group."""
@@ -78,11 +87,12 @@ if __name__ == "__main__":
         n = sum(ok[f"{h}_n"][s] for s in splits if s in ok[f"{h}_n"])
         return None if isinstance(n, int) else (lambda idx: 100 * a[idx].sum() / n[idx].sum())
 
-    print("| model | arm | splits | " + " | ".join(GROUPS) + " | trained rule types (native14) | held-out rule types (native14) |")
-    print("|---|---|---|" + "---|" * (len(GROUPS) + 2))
+    print("Prompt-level loose accuracy by group of splits; the last three columns are instruction-level, native-script splits:")
+    print("| model | arm | splits | " + " | ".join(GROUPS) + " | " + " | ".join(KINDS.values()) + " |")
+    print("|---|---|---|" + "---|" * (len(GROUPS) + len(KINDS)))
     for (model, arm), (loose, ok) in arms.items():
         cells = [fmt(interval(f, len(keys), rng)) if (f := group_stat(loose, v)) else "-" for v in GROUPS.values()]
-        cells += [fmt(interval(f, len(keys), rng)) if (f := rules(ok, h, NATIVE)) else "-" for h in ("seen", "held")]
+        cells += [fmt(interval(f, len(keys), rng)) if (f := rules(ok, h, NATIVE)) else "-" for h in KINDS]
         print(f"| {model} | {arm} | {len(loose)} | " + " | ".join(cells) + " |", flush=True)
 
     print(f"\nDifference against the `{BASE}` arm of the same model, same prompts, over the splits both arms ran:")
@@ -102,4 +112,13 @@ if __name__ == "__main__":
     print("|---|---|" + "---|" * len(order))
     for (model, arm), (loose, _) in arms.items():
         print(f"| {model} | {arm} | " + " | ".join(f"{100 * np.nanmean(loose[s]):.1f}" if s in loose else "-" for s in order) + " |", flush=True)
+
+    model = os.environ.get("TYPE_MODEL", "Qwen3.5-4B")
+    cols = [a for (m, a) in arms if m == model and len(arms[(m, a)][0]) == 29]
+    print(f"\nPer rule type, instruction-level loose accuracy, {model} (+ = added in dataset v2, * = never trained); cells are en / native / roman:")
+    print("| rule type | n per split | " + " | ".join(cols) + " |")
+    print("|---|---|" + "---|" * len(cols))
+    for name in sorted({n for a in cols for n, _ in types_by_arm[(model, a)]}):
+        cell = lambda a: " / ".join(f"{100 * v[0] / v[1]:.0f}" if (v := types_by_arm[(model, a)][(name, g)])[1] else "-" for g in ("en", "native", "roman"))
+        print(f"| {name}{dict(v1='', v2='+', never='*')[kind(name)]} | {types_by_arm[(model, cols[0])][(name, 'en')][1]} | " + " | ".join(cell(a) for a in cols) + " |", flush=True)
     print("TABLE END", flush=True)

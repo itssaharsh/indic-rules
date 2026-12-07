@@ -31,3 +31,24 @@ Every arm in one table with a 95% bootstrap interval: base; base with a system-p
 - Every prompt in ai4bharat/IndicIFEval (both subsets) and in google/IFEval.
 - Languages: Assamese, Kannada, Nepali, Odia, Sanskrit. Script: all Roman-script text.
 - Rule types: listed in the dataset card before the first training run, chosen without looking at per-type adapter results.
+
+## Amendment 1, written 7 Dec 2026 about 19:50 UTC, before any version 2 adapter was trained
+
+What the 500-prompt pilot (dataset version 1, twelve rule types) showed on Qwen3.5-4B, all 29 translated splits, 490 prompts each:
+
+| arm | English | 14 native | 14 Roman | v1's 12 rule types (native, per rule) | the other rule types (native, per rule) |
+|---|---|---|---|---|---|
+| base | 88.2 | 55.3 | 33.6 | 67.0 | 61.9 and 68.4 |
+| AutoScientist, one iteration (22 training steps) | 85.7 | 55.2 | 34.1 | 66.3 | 62.6 and 68.3 |
+| plain LoRA, library defaults, 3 epochs | 83.9 | 57.3 | 38.6 | 75.4 | 55.5 and 63.0 |
+
+- Hypothesis 1 (at least +10 on the native average) is not met by either pilot adapter: +2.0 [0.1, 3.8] for the plain LoRA, -0.1 for the one-iteration AutoScientist adapter.
+- Hypothesis 5 fails on rule types as first written: rule types the training set never showed fall by about 6 points. Roman-script splits, also never shown, rise by 5.0 [3.6, 6.4].
+- Hypothesis 6 fails for the plain LoRA: English falls by 4.3 [1.2, 7.3].
+
+What changes because of this, decided before training anything on it:
+
+1. Dataset version 2 writes 20 rule types instead of 12. Arguments that are words are written in double quotes in the English prompt and read back from the translated prompt before the answer is checked.
+2. The held-out rule types become four, one from each family that also has a trained rule type: `change_case:english_lowercase`, `detectable_format:constrained_response`, `keywords:letter_frequency`, `startend:end_checker`. The earlier list of thirteen is withdrawn; the pilot's result on it is reported as above.
+3. These decisions were made after reading scores on the translated test splits, so those splits are no longer an untouched test. Two sets nobody here has scored yet stay untouched until the final adapter is chosen, and are then run once: the natively written IndicIFEval subset (`indicifeval-ground`) and `nvidia/IFEval-Hi`. The final table reports both next to the translated splits.
+4. Hypotheses 1 to 6 stand as written and are marked held or failed for the version 2 adapter; version 1 rows stay in the table.
