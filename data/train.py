@@ -49,7 +49,7 @@ if not run_id:
         raise SystemExit
     run_id = client.autoscientist.create(dataset_id=dataset_id, model=MODEL, training_method="instruction", max_iterations=MAX_ITER,
                                          augmentation_domain_rows=0, augmentation_general_rows=0,
-                                         idempotency_key=f"{NAME}-{ARM}-{MODEL}").id
+                                         idempotency_key=f"{NAME}-{ARM}-{MODEL}-it{MAX_ITER}").id
     print(f"RUN {run_id}", flush=True)
 t0 = time.time()
 while True:
