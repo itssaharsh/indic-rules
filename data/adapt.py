@@ -22,6 +22,11 @@ client = Adaption()
 dataset_id = os.environ.get("DATASET_ID")
 if not dataset_id:
     path = hf_hub_download(REPO, SOURCE, repo_type="dataset")
+    if os.environ.get("SLICE"):  # "0:500" sends only those source rows, so later runs can send the rest
+        lo, hi = map(int, os.environ["SLICE"].split(":"))
+        lines = open(path, encoding="utf-8").readlines()[lo:hi]
+        path = f"/tmp/{NAME}.jsonl"
+        open(path, "w", encoding="utf-8").writelines(lines)
     dataset_id = client.datasets.upload_file(path).dataset_id
     while True:
         s = client.datasets.get_status(dataset_id)
