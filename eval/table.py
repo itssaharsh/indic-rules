@@ -95,4 +95,11 @@ if __name__ == "__main__":
         diff = {s: loose[s] - base[s] for s in loose if s in base}
         cells = [fmt(interval(f, len(keys), rng)) if (f := group_stat(diff, v)) else "-" for v in GROUPS.values()]
         print(f"| {model} | {arm} | " + " | ".join(cells) + " |", flush=True)
+
+    order = ["en"] + NATIVE + GROUPS["roman14"]
+    print("\nPer split, prompt-level loose accuracy:")
+    print("| model | arm | " + " | ".join(order) + " |")
+    print("|---|---|" + "---|" * len(order))
+    for (model, arm), (loose, _) in arms.items():
+        print(f"| {model} | {arm} | " + " | ".join(f"{100 * np.nanmean(loose[s]):.1f}" if s in loose else "-" for s in order) + " |", flush=True)
     print("TABLE END", flush=True)
