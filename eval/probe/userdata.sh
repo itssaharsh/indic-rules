@@ -58,13 +58,17 @@ report(f"PROBE sample={len(rows)} per_file={PER_FILE} decoding=T0.3,top_p0.75 qu
 for label, repo, max_new, minutes in MODELS:
     try:
         name = next(f for f in list_repo_files(repo) if re.search(r"Q4_K_M\.gguf$", f) and "mmproj" not in f)
-        llm = Llama(hf_hub_download(repo, name), n_ctx=2048, n_threads=os.cpu_count(), seed=0, verbose=False)
-        start, outs, think, unfinished = time.time(), [], 0, 0
+        llm = Llama(hf_hub_download(repo, name), n_ctx=4096, n_threads=os.cpu_count(), seed=0, verbose=False)
+        start, outs, think, unfinished, too_long = time.time(), [], 0, 0, 0
         for r in rows:
             if time.time() - start > minutes * 60:
                 break
-            text = llm.create_chat_completion(messages=[{"role": "user", "content": r["prompt"]}],
-                                              max_tokens=max_new, temperature=0.3, top_p=0.75, seed=0)["choices"][0]["message"]["content"] or ""
+            try:
+                text = llm.create_chat_completion(messages=[{"role": "user", "content": r["prompt"]}],
+                                                  max_tokens=max_new, temperature=0.3, top_p=0.75, seed=0)["choices"][0]["message"]["content"] or ""
+            except ValueError:  # prompt longer than the context window: skip the row, keep the model
+                too_long += 1
+                continue
             if "<think>" in text:
                 think += 1
                 text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
@@ -72,7 +76,7 @@ for label, repo, max_new, minutes in MODELS:
                     unfinished += 1
                     continue
             outs.append({**r, "completion": text.strip()})
-        report(f"MODEL {label} file={name} done={len(outs)}/{len(rows)} think={think} unfinished={unfinished} min={(time.time()-start)/60:.0f}")
+        report(f"MODEL {label} file={name} done={len(outs)}/{len(rows)} think={think} unfinished={unfinished} too_long={too_long} min={(time.time()-start)/60:.0f}")
         for task in PER_FILE:
             sub = [o for o in outs if o["task"] == task]
             m = cm.compute_all_metrics(sub)
