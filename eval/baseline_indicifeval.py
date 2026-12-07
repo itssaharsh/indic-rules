@@ -1,6 +1,9 @@
 # /// script
 # requires-python = ">=3.10,<3.13"
 # dependencies = ["vllm", "datasets", "huggingface_hub", "langdetect", "immutabledict", "indic-nlp-library", "nltk>=3.9.1", "packaging"]
+#
+# [tool.uv]
+# exclude-newer = "2026-12-07T15:30:00Z"  # the package set every reported run used; a later release broke the engine start
 # ///
 """Baselines on IndicIFEval (AI4Bharat, arXiv 2602.22125), translated subset, at full precision.
 
