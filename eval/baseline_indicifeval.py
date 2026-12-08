@@ -22,7 +22,11 @@ SYSTEM_LINE = ("Follow every instruction in the user's message exactly, includin
 ARMS = os.environ.get("ARMS", "plain system").split()
 assert set(ARMS) <= {"plain", "system", "penalty", "think", "long"}, ARMS
 NATIVE = "as bn gu hi kn ml mr ne or pa sa ta te ur".split()
-SPLITS = os.environ.get("SPLITS", "").split() or ["en"] + NATIVE + [f"{l}_roman" for l in NATIVE]
+# indicifeval-trans: the translated subset (29 splits). indicifeval-ground: prompts written in each language from
+# native text, no English split; kept unscored until the final adapter was chosen, then run once.
+CONFIG = os.environ.get("CONFIG", "indicifeval-trans")
+assert CONFIG in ("indicifeval-trans", "indicifeval-ground"), CONFIG
+SPLITS = os.environ.get("SPLITS", "").split() or ["en"] * (CONFIG == "indicifeval-trans") + NATIVE + [f"{l}_roman" for l in NATIVE]
 MAX_NEW, MAX_LONG, MAX_LEN = 1280, 4096, 8192
 ADAPTER = os.environ.get("ADAPTER")  # a LoRA repo on Hugging Face; every arm then runs with it
 LABEL = os.environ.get("LABEL", "")  # names the adapter in output files and result lines
@@ -34,7 +38,7 @@ def checkers():
         with urllib.request.urlopen(REPO_ZIP) as r:
             zipfile.ZipFile(io.BytesIO(r.read())).extractall("/tmp/indicifeval_src")
         os.rename(glob.glob("/tmp/indicifeval_src/*")[0], WORK)
-    sys.path.insert(0, f"{WORK}/lm-evaluation-harness/custom_configs/indicifeval-trans")
+    sys.path.insert(0, f"{WORK}/lm-evaluation-harness/custom_configs/{CONFIG}")
     with contextlib.redirect_stdout(io.StringIO()):
         import utils
     return utils
@@ -53,7 +57,7 @@ def run_model(model):
     from datasets import load_dataset
     from vllm import LLM, SamplingParams
     utils = checkers()
-    docs = [{**d, "split": s} for s in SPLITS for d in load_dataset("ai4bharat/IndicIFEval", "indicifeval-trans", split=s)]
+    docs = [{**d, "split": s} for s in SPLITS for d in load_dataset("ai4bharat/IndicIFEval", CONFIG, split=s)]
     assert not score(utils, docs[0], "")["prompt_level_loose_acc"], "an empty reply must fail"
     lora = None
     if ADAPTER:
@@ -109,7 +113,7 @@ def upload():
         from huggingface_hub import HfApi
         api = HfApi()
         api.create_repo(repo, repo_type="dataset", private=True, exist_ok=True)
-        api.upload_folder(folder_path=OUT, repo_id=repo, repo_type="dataset", path_in_repo="indicifeval-baselines")
+        api.upload_folder(folder_path=OUT, repo_id=repo, repo_type="dataset", path_in_repo="indicifeval-baselines" if CONFIG == "indicifeval-trans" else CONFIG)
         print(f"UPLOADED {repo}", flush=True)
     except Exception as e:
         print(f"UPLOAD-FAILED {type(e).__name__}: {str(e)[:200]}", flush=True)
