@@ -16,8 +16,10 @@ REPO = os.environ["REPO"]
 BASE = os.environ.get("BASE", "plain")
 B = 2000
 NATIVE = "as bn gu hi kn ml mr ne or pa sa ta te ur".split()
-TRAINED = "bn gu hi ml mr pa ta te ur".split()  # languages in the training set
-GROUPS = {"en": ["en"], "native14": NATIVE, "trained9": TRAINED, "unseen5": [l for l in NATIVE if l not in TRAINED],
+# languages in the final training set; Marathi was also in the two pilot sets (v1, v2) and was left out after the
+# builder's read of its rows and a with/without comparison
+TRAINED = "bn gu hi ml pa ta te ur".split()
+GROUPS = {"en": ["en"], "native14": NATIVE, "trained8": TRAINED, "unseen6": [l for l in NATIVE if l not in TRAINED],
           "roman14": [f"{l}_roman" for l in NATIVE]}
 # rule types by dataset version (data/make_source.py): the twelve in version 1, the eight added in version 2,
 # and the four never written into a training prompt
