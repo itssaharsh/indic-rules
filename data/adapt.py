@@ -25,6 +25,8 @@ if not dataset_id:
     if os.environ.get("SLICE"):  # "0:500" sends only those source rows, so later runs can send the rest
         lo, hi = map(int, os.environ["SLICE"].split(":"))
         lines = open(path, encoding="utf-8").readlines()[lo:hi]
+        if os.environ.get("NO_RULES") == "1":  # control set: the same tasks with the rule sentences left out
+            lines = [json.dumps({**r, "prompt": r["task"], "rules": "[]"}, ensure_ascii=False) + "\n" for r in map(json.loads, lines)]
         path = f"/tmp/{NAME}.jsonl"
         open(path, "w", encoding="utf-8").writelines(lines)
     dataset_id = client.datasets.upload_file(path).dataset_id
