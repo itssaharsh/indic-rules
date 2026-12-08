@@ -11,11 +11,12 @@ and prints pass rates by language and by rule type. The verified training set is
 unfiltered set is all of them. Files of dataset version 1 (the pilot) predate the quoted arguments.
     hf jobs uv run --flavor cpu-basic -s HF_TOKEN -e REPO=<dataset> -e NAME=probe20-hi-mr data/verify_rows.py
 """
-import collections, contextlib, glob, io, json, os, re, sys, urllib.request, zipfile
+import collections, contextlib, glob, hashlib, io, json, os, re, sys, urllib.request, zipfile
 
 from huggingface_hub import HfApi, hf_hub_download
 
 REPO, NAME = os.environ["REPO"], os.environ["NAME"]
+OUT_NAME = os.environ.get("OUT_NAME", NAME)  # the adapted file is NAME; a re-check under a changed filter gets its own name
 work = "/tmp/indicifeval"
 if not os.path.isdir(work):
     with urllib.request.urlopen("https://github.com/AI4Bharat/IndicIFEval/archive/refs/heads/main.zip") as f:
@@ -24,6 +25,16 @@ if not os.path.isdir(work):
 sys.path.insert(0, f"{work}/lm-evaluation-harness/custom_configs/indicifeval-trans")
 with contextlib.redirect_stdout(io.StringIO()):
     import instructions_registry as reg
+import langdetect
+langdetect.DetectorFactory.seed = 0  # the detector samples: unseeded, a few rows per language change verdict between runs
+
+
+# The benchmark's checker knows only the ASCII comma and the sentence ends . ? ! and the danda: three Urdu sentences
+# ending in "\u06d4" count as one, and an Urdu comma passes the no-comma rule. For the three rules that read
+# punctuation, an Urdu answer is checked with its own marks mapped to the ones the checker knows, so a row is kept
+# for following the rule as an Urdu reader sees it. Other rules compare with text from the prompt and stay as written.
+URDU_MARKS = str.maketrans({"\u06d4": ".", "\u061f": "?", "\u060c": ","})
+READS_PUNCTUATION = {"length_constraints:number_sentences", "punctuation:no_comma", "length_constraints:nth_paragraph_first_word"}
 
 
 def verdicts(lang, rules, answer):
@@ -31,7 +42,8 @@ def verdicts(lang, rules, answer):
     for rule in rules:
         c = reg.INSTRUCTION_DICT[lang][rule["id"]](rule["id"])
         c.build_description(**{k: v for k, v in rule["kwargs"].items() if v})
-        out.append(bool(answer.strip()) and bool(c.check_following(answer)))
+        text = answer.translate(URDU_MARKS) if lang == "ur" and rule["id"] in READS_PUNCTUATION else answer
+        out.append(bool(answer.strip()) and bool(c.check_following(text)))
     return out
 
 
@@ -66,6 +78,10 @@ assert reread(src, 'नदी के बारे में लिखें। "
 
 two = [{"id": "detectable_format:number_bullet_lists", "kwargs": {"num_bullets": 2}}]
 assert verdicts("hi", two, "* एक\n* दो") == [True] and verdicts("hi", two, "* एक") == [False] and verdicts("hi", two, "") == [False]
+three = [{"id": "length_constraints:number_sentences", "kwargs": {"relation": "at least", "num_sentences": 3}}, {"id": "punctuation:no_comma", "kwargs": {}}]
+assert verdicts("ur", three, "یہ پہلا جملہ ہے\u06d4 یہ دوسرا جملہ ہے\u06d4 یہ تیسرا جملہ ہے\u06d4") == [True, True]
+assert verdicts("ur", three, "یہ پہلا\u060c دوسرا جملہ ہے\u06d4") == [False, False]
+assert verdicts("ur", src[1:], "x\u06d4 جواب") == [True], "a repeated request keeps its own punctuation"
 
 rows = [json.loads(l) for l in open(hf_hub_download(REPO, f"adapted/{NAME}.jsonl", repo_type="dataset"), encoding="utf-8")]
 by_lang, by_type, unread = collections.defaultdict(list), collections.defaultdict(list), collections.defaultdict(list)
@@ -89,8 +105,8 @@ for t in sorted({t for t, _ in by_type}):
 for r in [r for r in rows if not r["pass"] and r["lang"] != "en"][:3]:
     print("FAIL", r["id"], r["lang"], r["rules"][:160], "|", repr(r["enhanced_completion"][:300]), flush=True)
 os.makedirs("/tmp/verified", exist_ok=True)
-out = f"/tmp/verified/{NAME}.jsonl"
+out = f"/tmp/verified/{OUT_NAME}.jsonl"
 with open(out, "w", encoding="utf-8") as f:
     f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
-HfApi().upload_file(path_or_fileobj=out, path_in_repo=f"verified/{NAME}.jsonl", repo_id=REPO, repo_type="dataset")
-print(f"UPLOADED {REPO} verified/{NAME}.jsonl rows={len(rows)} kept={sum(r['pass'] for r in rows)}", flush=True)
+HfApi().upload_file(path_or_fileobj=out, path_in_repo=f"verified/{OUT_NAME}.jsonl", repo_id=REPO, repo_type="dataset")
+print(f"UPLOADED {REPO} verified/{OUT_NAME}.jsonl rows={len(rows)} kept={sum(r['pass'] for r in rows)} verdicts_sha256={hashlib.sha256(json.dumps([r['verdicts'] for r in rows]).encode()).hexdigest()[:12]}", flush=True)
