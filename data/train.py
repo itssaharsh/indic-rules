@@ -25,11 +25,13 @@ assert ARM in ("verified", "unfiltered")
 client = Adaption()
 run_id, dataset_id = os.environ.get("RUN_ID"), os.environ.get("DATASET_ID")
 if not run_id and not dataset_id:
-    rows = [json.loads(l) for l in open(hf_hub_download(REPO, f"verified/{NAME}.jsonl", repo_type="dataset"), encoding="utf-8")]
+    # NAME may list several verified files joined by "+"; OUT_NAME then names the merged training file
+    rows = [json.loads(l) for n in NAME.split("+") for l in open(hf_hub_download(REPO, f"verified/{n}.jsonl", repo_type="dataset"), encoding="utf-8")]
+    assert len({(r["id"], r["lang"]) for r in rows}) == len(rows), "a row appears twice"
     keep = [{"id": r["id"], "lang": r["lang"], "prompt": r["prompt"], "completion": r["enhanced_completion"]}
             for r in rows if r["enhanced_completion"] and (ARM == "unfiltered" or r["pass"])]
     assert ARM == "unfiltered" or len(keep) == sum(bool(r["pass"] and r["enhanced_completion"]) for r in rows)
-    path = f"/tmp/train-{NAME}-{ARM}.jsonl"
+    path = f"/tmp/train-{os.environ.get('OUT_NAME', NAME)}-{ARM}.jsonl"
     with open(path, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in keep)
     HfApi().upload_file(path_or_fileobj=path, path_in_repo=f"train/{os.path.basename(path)}", repo_id=REPO, repo_type="dataset")
