@@ -41,6 +41,8 @@ def checkers():
     sys.path.insert(0, f"{WORK}/lm-evaluation-harness/custom_configs/{CONFIG}")
     with contextlib.redirect_stdout(io.StringIO()):
         import utils
+    import langdetect
+    langdetect.DetectorFactory.seed = 0  # the language rule's detector samples; unseeded, about one verdict per split changes between scorings
     return utils
 
 
@@ -77,7 +79,8 @@ def run_model(model):
         think = cut = 0
         for d, o in zip(docs, outs):
             text = o.outputs[0].text
-            cut += o.outputs[0].finish_reason == "length"
+            hit = o.outputs[0].finish_reason == "length"
+            cut += hit
             if "</think>" in text:
                 think += 1
                 text = text.split("</think>")[-1]
@@ -86,6 +89,7 @@ def run_model(model):
             for name, ok in zip(d["instruction_id_list"], r["inst_level_loose_acc"]):
                 by_type[(name, group(d["split"]))].append(ok)
             rows.append({"key": d["key"], "split": d["split"], "model": model, "arm": arm, "completion": text.strip(),
+                         "cut": hit, "tokens": len(o.outputs[0].token_ids),  # the engine's own count: the stored text is stripped
                          "loose": r["prompt_level_loose_acc"], "strict": r["prompt_level_strict_acc"],
                          "inst_loose": r["inst_level_loose_acc"]})
         with open(f"{OUT}/{model.split('/')[-1]}__{arm}.jsonl", "w", encoding="utf-8") as f:

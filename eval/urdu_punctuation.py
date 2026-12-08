@@ -24,6 +24,8 @@ sys.path.insert(0, f"{WORK}/lm-evaluation-harness/custom_configs/indicifeval-tra
 with contextlib.redirect_stdout(io.StringIO()):
     import utils
     import instructions_registry as reg
+import langdetect
+langdetect.DetectorFactory.seed = 0  # both passes must see the same detector, or its noise is counted as a change
 
 
 def score(doc, text):
@@ -59,7 +61,7 @@ if __name__ == "__main__":
         for r, a in zip(rows, first):
             d = docs[r["key"]]
             b = score(d, r["completion"])
-            unstable += a["prompt_level_loose_acc"] != r["loose"]  # the language rule's detector is not seeded
+            unstable += a["prompt_level_loose_acc"] != r["loose"]  # arms scored before the scorer was seeded
             official += a["prompt_level_loose_acc"]; mapped += b["prompt_level_loose_acc"]
             changed += a["prompt_level_loose_acc"] != b["prompt_level_loose_acc"]
             for name, x, y in zip(d["instruction_id_list"], a["inst_level_loose_acc"], b["inst_level_loose_acc"]):

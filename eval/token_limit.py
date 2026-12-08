@@ -7,6 +7,9 @@
 Reads the generation files written by baseline_indicifeval.py, counts tokens with the model's own tokenizer, and
 prints per arm and group of splits: the share of answers cut at the limit, the share of those that repeat
 themselves, and the pass rate of cut and finished answers. No GPU needed.
+Files written since 8 Dec carry the engine's own `cut` flag and that is used. Older files are re-tokenised from the
+stored, stripped text, which undercounts when an answer ends in whitespace or special tokens (for two AutoScientist
+adapters the engine counted four times as many cut answers); those arms are marked "~".
     hf jobs uv run --flavor cpu-basic -s HF_TOKEN -e REPO=<generations dataset> eval/token_limit.py
 """
 import collections, glob, json, os
@@ -40,10 +43,12 @@ if __name__ == "__main__":
         arm = os.path.basename(path)[:-6].split("__")[1]
         if arm.split("+")[0] in ("think", "long"):  # other limits
             continue
-        lens = [len(x) for x in tok([r["completion"] for r in rows], add_special_tokens=False).input_ids]
+        exact = all("cut" in r for r in rows)
+        cuts = [r["cut"] for r in rows] if exact else [len(x) >= LIMIT - SLACK for x in tok([r["completion"] for r in rows], add_special_tokens=False).input_ids]
+        arm = arm if exact else "~" + arm
         s = {g: collections.Counter() for g in GROUPS}
-        for r, n in zip(rows, lens):
-            c, cut = s[group(r["split"])], n >= LIMIT - SLACK
+        for r, cut in zip(rows, cuts):
+            c = s[group(r["split"])]
             c["n"] += 1; c["cut"] += cut
             c["loop"] += cut and repeats(r["completion"])
             c["cut_pass" if cut else "done_pass"] += r["loose"]

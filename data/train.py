@@ -28,6 +28,11 @@ if not run_id and not dataset_id:
     # NAME may list several verified files joined by "+"; OUT_NAME then names the merged training file
     rows = [json.loads(l) for n in NAME.split("+") for l in open(hf_hub_download(REPO, f"verified/{n}.jsonl", repo_type="dataset"), encoding="utf-8")]
     assert len({(r["id"], r["lang"]) for r in rows}) == len(rows), "a row appears twice"
+    # Marathi is reported as an unseen language, so no training row may ask for an answer in Marathi either
+    asked = lambda r: {x["kwargs"].get("language") for x in json.loads(r["rules"])}
+    n_all = len(rows)
+    rows = [r for r in rows if "mr" not in asked(r)]
+    print(f"DROPPED rows that ask for a Marathi answer: {n_all - len(rows)}", flush=True)
     keep = [{"id": r["id"], "lang": r["lang"], "prompt": r["prompt"], "completion": r["enhanced_completion"]}
             for r in rows if r["enhanced_completion"] and (ARM == "unfiltered" or r["pass"])]
     assert ARM == "unfiltered" or len(keep) == sum(bool(r["pass"] and r["enhanced_completion"]) for r in rows)
@@ -44,11 +49,9 @@ if not run_id and not dataset_id:
     client.datasets.wait_for_completion(dataset_id, timeout=3600)
     print(f"DATASET {dataset_id}", flush=True)
 if not run_id:
-    try:
+    if os.environ.get("RECOMMEND") == "1":  # off by default: the platform's launch limit seems to count every AutoScientist request
         rec = client.autoscientist.recommend_hyperparams(dataset_id=dataset_id, model=MODEL)
         print(f"RECOMMENDED model={rec.model} hyperparams={rec.hyperparams}", flush=True)
-    except Exception as e:
-        print(f"RECOMMEND-FAILED {type(e).__name__}: {str(e)[:300]}", flush=True)
     if os.environ.get("RUN") != "1":
         raise SystemExit
     run_id = client.autoscientist.create(dataset_id=dataset_id, model=MODEL, training_method="instruction", max_iterations=MAX_ITER,
