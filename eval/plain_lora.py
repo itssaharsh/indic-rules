@@ -45,7 +45,7 @@ def collate(pad):
 
 class ToHub(TrainerCallback):
     """Copies each checkpoint (adapter, optimizer, scheduler, step) to the model repo, replacing the one before."""
-    def on_save(self, args, state, **kwargs):
+    def on_save(self, args, state, control, **kwargs):
         HfApi().upload_folder(folder_path=f"{args.output_dir}/checkpoint-{state.global_step}", path_in_repo="checkpoint", repo_id=OUT_MODEL, delete_patterns="*")
         print(f"CHECKPOINT step={state.global_step}", flush=True)
 
