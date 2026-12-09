@@ -15,7 +15,7 @@ import collections, contextlib, glob, io, json, os, sys, urllib.request, zipfile
 
 REPO_ZIP = "https://github.com/AI4Bharat/IndicIFEval/archive/refs/heads/main.zip"
 WORK = "/tmp/indicifeval"
-OUT = "/tmp/out"
+OUT = os.environ.get("OUT_DIR", "/tmp/out")
 SYSTEM_LINE = ("Follow every instruction in the user's message exactly, including the ones about "
                "length, format, wording and language.")
 # plain; one system line; repetition penalty 1.1; thinking on; a 4,096-token limit
@@ -28,7 +28,7 @@ CONFIG = os.environ.get("CONFIG", "indicifeval-trans")
 assert CONFIG in ("indicifeval-trans", "indicifeval-ground"), CONFIG
 SPLITS = os.environ.get("SPLITS", "").split() or ["en"] * (CONFIG == "indicifeval-trans") + NATIVE + [f"{l}_roman" for l in NATIVE]
 MAX_NEW, MAX_LONG, MAX_LEN = 1280, 4096, 8192
-ADAPTER = os.environ.get("ADAPTER")  # a LoRA repo on Hugging Face; every arm then runs with it
+ADAPTER = os.environ.get("ADAPTER")  # a LoRA repo on Hugging Face, or a local folder; every arm then runs with it
 LABEL = os.environ.get("LABEL", "")  # names the adapter in output files and result lines
 ADAPTER_SCALE = float(os.environ.get("ADAPTER_SCALE", "1"))  # strength of the update relative to training; give it its own LABEL
 assert bool(ADAPTER) == bool(LABEL), "set ADAPTER and LABEL together"
@@ -66,7 +66,7 @@ def run_model(model):
     if ADAPTER:
         from huggingface_hub import snapshot_download
         from vllm.lora.request import LoRARequest
-        path = snapshot_download(ADAPTER)
+        path = ADAPTER if os.path.isdir(ADAPTER) else snapshot_download(ADAPTER)
         if ADAPTER_SCALE != 1:  # a LoRA update is scaled by alpha / r, so scaling alpha scales the update
             import shutil
             path = shutil.copytree(path, "/tmp/adapter_scaled")
