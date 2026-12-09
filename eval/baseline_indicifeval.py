@@ -30,6 +30,7 @@ SPLITS = os.environ.get("SPLITS", "").split() or ["en"] * (CONFIG == "indicifeva
 MAX_NEW, MAX_LONG, MAX_LEN = 1280, 4096, 8192
 ADAPTER = os.environ.get("ADAPTER")  # a LoRA repo on Hugging Face; every arm then runs with it
 LABEL = os.environ.get("LABEL", "")  # names the adapter in output files and result lines
+ADAPTER_SCALE = float(os.environ.get("ADAPTER_SCALE", "1"))  # strength of the update relative to training; give it its own LABEL
 assert bool(ADAPTER) == bool(LABEL), "set ADAPTER and LABEL together"
 
 
@@ -65,7 +66,15 @@ def run_model(model):
     if ADAPTER:
         from huggingface_hub import snapshot_download
         from vllm.lora.request import LoRARequest
-        lora = LoRARequest(LABEL, 1, snapshot_download(ADAPTER))
+        path = snapshot_download(ADAPTER)
+        if ADAPTER_SCALE != 1:  # a LoRA update is scaled by alpha / r, so scaling alpha scales the update
+            import shutil
+            path = shutil.copytree(path, "/tmp/adapter_scaled")
+            cfg = json.load(open(f"{path}/adapter_config.json"))
+            cfg["lora_alpha"] *= ADAPTER_SCALE
+            json.dump(cfg, open(f"{path}/adapter_config.json", "w"))
+            print(f"ADAPTER_SCALE {ADAPTER_SCALE} lora_alpha={cfg['lora_alpha']} r={cfg['r']}", flush=True)
+        lora = LoRARequest(LABEL, 1, path)
     llm = LLM(model=model, max_model_len=MAX_LEN, gpu_memory_utilization=0.90, seed=0, enable_lora=bool(ADAPTER), max_lora_rank=64)
     os.makedirs(OUT, exist_ok=True)
     for arm in ARMS:
