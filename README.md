@@ -1,6 +1,6 @@
 # The rule survives the language
 
-**This adapter makes Qwen3.5-4B keep the rules in a prompt in 14 Indian languages: 55.1% of prompts with every rule kept and no looping, against 48.5% for the base model, +6.7 points (95% interval 4.6 to 8.8).** On the benchmark's own count, which also passes answers that loop, it is 55.3% to 65.9%, +10.6.
+**This adapter makes Qwen3.5-4B keep the rules in a prompt in 14 Indian languages: 55.15% of prompts with every rule kept and no looping, against 48.47% for the base model, +6.7 points (95% interval 4.6 to 8.8).** On the benchmark's own count, which also passes answers that loop, it is 55.3% to 65.9%, +10.6.
 
 **For** a developer who runs a small model on their own hardware and whose code reads its Indian-language answers: a helpline bot that must reply in the customer's language, a form field with a length limit, a template that takes exactly three options. A broken rule is a broken product.
 

@@ -1,5 +1,5 @@
 """The rule survives the language: Qwen3.5-4B plus a 42 MB LoRA adapter keeps the rules in a prompt more often in 14 Indian
-languages, 48.5% to 55.1% of IndicIFEval prompts with every rule kept and no looping, +6.7 points (95% interval 4.6 to 8.8;
+languages, 48.47% to 55.15% of IndicIFEval prompts with every rule kept and no looping, +6.7 points (95% interval 4.6 to 8.8;
 +10.6 on the benchmark's own count, which also passes looping answers). For developers whose code reads a small model's
 Indian-language answers.
 
