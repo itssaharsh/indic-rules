@@ -126,7 +126,7 @@ out = model.generate(**ids, max_new_tokens=1280, do_sample=False)
 print(tok.decode(out[0, ids.input_ids.shape[1]:], skip_special_tokens=True))
 ```
 
-The adapter was trained and tested with thinking off and no system prompt. A [Kaggle notebook](https://www.kaggle.com/code/saharshtibrewala/indic-rules-adapter-demo) runs this on a free GPU against the base model on 48 benchmark prompts and prints the checker's verdicts.
+The adapter was trained and tested with thinking off and no system prompt. A [Kaggle notebook](https://www.kaggle.com/code/saharshtibrewala/indic-rules-adapter-demo) runs this on a free GPU against the base model on 56 benchmark prompts, four from each of the 14 languages, and prints the checker's verdicts. Tested with transformers 5.27.0, peft 0.22.0 and torch 2.11.0.
 
 ## Reproduce
 
