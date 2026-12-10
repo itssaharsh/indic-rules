@@ -33,7 +33,7 @@ On that test set the adapter fixes 127 prompts the base model gets wrong and bre
 1. **Rule-following transfers across languages and scripts.** Six languages never in the training set gain +10.0 points, almost as much as the eight that were (+11.1). Prompts typed in Roman letters, also never trained on, gain +9.1.
 2. **Checking the training answers by code is worth 4 points** over using them as generated, measured with a paired control (+4.0, interval 2.6 to 5.4).
 3. **The benchmark's Urdu checker cannot see Urdu punctuation.** Adaption's Visualize surfaced it; it changes 24 of 490 Urdu verdicts for the base model.
-4. **AutoScientist's Qwen3.5-4B adapters are trained against a different computation of the model than the public weights give today**, with the loss numbers that show it.
+4. **Why a win rate above 0.5 can sit beside no gain on a public benchmark:** AutoScientist's Qwen3.5-4B adapters are fitted to a build of the model that computes differently from the public weights under a current library, shown with loss numbers on both.
 
 ## The problem
 
@@ -93,7 +93,7 @@ Full tables: [results/translated-splits.md](results/translated-splits.md), [resu
 
 The cause is in the benchmark's checker: it ends a sentence at `. ? !` and the danda and looks only for the ASCII comma, so the Urdu full stop `۔`, question mark `؟` and comma `،` do not count. Three Urdu sentences are counted as one, and an Urdu answer full of `،` passes "no commas". The training filter was fixed for Urdu before the final adapter was trained. The benchmark is reported as it scores (Urdu: base 70.2, adapter 72.0); rescoring the same stored answers with Urdu marks counted gives 68.0 and 71.6 ([eval/urdu_punctuation.py](eval/urdu_punctuation.py)).
 
-**AutoScientist** was run seven times, and the released adapter is not one of its runs. Both facts are measured:
+**AutoScientist** trained seven adapters on this dataset, at no credit cost, and scored each against its base (its win rate). Every run was given the code-verified rows as they are (`training_method="instruction"`, raw mode) with its own data augmentation switched off (`augmentation_domain_rows=0`, `augmentation_general_rows=0` in [data/train.py](data/train.py)), so that each adapter learned only from rows the checkers had passed. Whether augmentation would have helped was not tested; that is a limit of how we used the tool. Each run scored by us on the benchmark:
 
 | AutoScientist run | Win rate it reported | IndicIFEval, native: base to adapter |
 |---|---|---|
@@ -102,7 +102,7 @@ The cause is in the benchmark's checker: it ends a sentence at `. ? !` and the d
 | Qwen3.5-4B, all 33,066 rows, 3 epochs | 0.54 | 55.3 to 52.2 |
 | Qwen3-4B-Base, all 33,066 rows, 3 epochs | 0.82 | 16.4 to 41.2, +24.7 [21.5, 27.8] |
 
-On Qwen3.5-4B no AutoScientist adapter beats the public model. The reason we measured: the adapter archive names its base as `togethercomputer/Qwen3.5-4B` with transformers 5.13.0, and under that library version the public Qwen3.5-4B weights compute differently. On 120 training rows the answer loss of the public model is 1.01 under a current library and 1.73 under 5.13.0; AutoScientist's own logs start at 1.9 to 2.0. Its adapter lowers the loss to 0.75 in the setting it was trained in and raises it to 1.43 on the model as people load it today. Scored on Hindi in its own setting, it gains 10.9 points over its own base and is still 6.5 below the public model. So AutoScientist does learn from this dataset; its Qwen3.5-4B adapters do not carry over to the released weights.
+On Qwen3.5-4B the adapters do not beat the public model on the benchmark, and the cause is a version difference, not the training ([results/autoscientist-probe.md](results/autoscientist-probe.md), scripts in [eval/probe/](eval/probe/)): the adapter archive names its base as `togethercomputer/Qwen3.5-4B` with transformers 5.13.0, and under that library version the public Qwen3.5-4B weights compute differently. On 120 training rows the answer loss of the public model is 1.01 under a current library and 1.73 under 5.13.0; AutoScientist's own logs start at 1.9 to 2.0. Its adapter lowers the loss to 0.75 in the setting it was trained in and raises it to 1.43 on the model as people load it today. Scored on Hindi in its own setting, it gains 10.9 points over its own base and is still 6.5 below the public model. So AutoScientist does learn the rules from this dataset; an adapter fitted to that build of Qwen3.5-4B does not carry over to the weights as people load them today.
 
 On Qwen3-4B-Base, where the archive names the public weights, the same dataset through AutoScientist gives a 0.82 win rate and +24.7 points on the benchmark. That base is a pretraining model that mostly writes loops when given a chat prompt, and the adapted model stays below untuned Qwen3.5-4B (41.2 against 55.3), so it is reported here and not released.
 
