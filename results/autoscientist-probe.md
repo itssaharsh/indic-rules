@@ -41,3 +41,16 @@ RESULT tf5-13-0+v3a-as-lr2e-4-ep5 hit_token_limit=213/980 hi=62.7 en=82.2
 ```
 
 Reading: in the setting it was trained in, the adapter gains 10.9 points in Hindi over its own base. That base is 18 points below what the same weights score under a current library, so the adapted model is still below the public one, and on the public one the adapter makes things worse.
+
+## The Qwen3-4B-Base adapter and the end-of-turn token (10 Dec 2026, Kaggle T4, three splits)
+
+Three quarters of this adapter's answers run to the 1,280-token limit. One possible cause was ruled out: Qwen3-4B-Base ends generation at `<|endoftext|>` while its chat template closes a turn with `<|im_end|>`, so the answers might have been complete and then run on. Scored again with `<|im_end|>` as an extra end token (`STOP="<|im_end|>"` in `eval/baseline_indicifeval.py`), nothing changes: the answers repeat their own last sentences and never write that token.
+
+| arm | English | Hindi | Tamil | answers cut, of 1,470 |
+|---|---|---|---|---|
+| untuned base | 31.0 | 16.9 | 13.7 | 1,021 |
+| untuned base, extra end token | 29.4 | 15.7 | 13.1 | 1,025 |
+| base + AutoScientist adapter | 63.9 | 45.1 | 41.2 | 1,032 |
+| base + AutoScientist adapter, extra end token | 63.1 | 46.3 | 40.6 | 1,039 |
+
+The rows without the extra token are these three splits from the full run on an A10G; the rows with it ran on a T4. Answers: `stop-token-test/` in the stored-answers dataset.

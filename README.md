@@ -24,6 +24,7 @@ On that test set the adapter fixes 127 prompts the base model gets wrong and bre
 | Released | Link |
 |---|---|
 | Adapter (open weights) | https://huggingface.co/itssaharsh/Qwen3.5-4B-indic-rules-lora and https://www.kaggle.com/models/saharshtibrewala/qwen35-4b-indic-rules-lora |
+| Companion: the AutoScientist-trained adapter (on Qwen3-4B-Base) | https://huggingface.co/itssaharsh/Qwen3-4B-Base-indic-rules-autoscientist-lora |
 | Training set, with the rejected rows | https://huggingface.co/datasets/itssaharsh/indic-rules-verified |
 | Every answer behind every number below | https://huggingface.co/datasets/itssaharsh/indic-rules-eval-outputs |
 | Code | https://github.com/itssaharsh/indic-rules |
@@ -106,7 +107,7 @@ The cause is in the benchmark's checker: it ends a sentence at `. ? !` and the d
 
 On Qwen3.5-4B the adapters do not beat the public model on the benchmark, and the cause is a version difference, not the training ([results/autoscientist-probe.md](results/autoscientist-probe.md), scripts in [eval/probe/](eval/probe/)): the adapter archive names its base as `togethercomputer/Qwen3.5-4B` with transformers 5.13.0, and under that library version the public Qwen3.5-4B weights compute differently. On 120 training rows the answer loss of the public model is 1.01 under a current library and 1.73 under 5.13.0; AutoScientist's own logs start at 1.9 to 2.0. Its adapter lowers the loss to 0.75 in the setting it was trained in and raises it to 1.43 on the model as people load it today. Scored on Hindi in its own setting, it gains 10.9 points over its own base and is still 6.5 below the public model. So AutoScientist does learn the rules from this dataset; an adapter fitted to that build of Qwen3.5-4B does not carry over to the weights as people load them today.
 
-On Qwen3-4B-Base, where the archive names the public weights, the same dataset through AutoScientist gives a 0.82 win rate and +24.7 points on the benchmark. That base is a pretraining model that mostly writes loops when given a chat prompt, and the adapted model stays below untuned Qwen3.5-4B (41.2 against 55.3), so it is reported here and not released.
+On Qwen3-4B-Base, where the archive names the public weights, the same dataset through AutoScientist gives a 0.82 win rate and, on the benchmark, 16.4 to 41.2 in native script (+24.7), 31.0 to 63.9 in English and 18.3 to 35.3 in Roman script. That adapter is released as a companion, exactly as AutoScientist returned it: [itssaharsh/Qwen3-4B-Base-indic-rules-autoscientist-lora](https://huggingface.co/itssaharsh/Qwen3-4B-Base-indic-rules-autoscientist-lora). It is not the model to use: its base is a pretraining model that mostly writes loops when given a chat prompt, the adapted model stays below untuned Qwen3.5-4B (41.2 against 55.3), and three quarters of its answers run to the token limit.
 
 The released adapter therefore uses the Adaption-made dataset with a plain LoRA at library defaults ([eval/plain_lora.py](eval/plain_lora.py)): rank 8, the seven projection layers of the language model, learning rate 5e-5, 3 epochs, loss on the answer only, 12,117 steps, about 9.5 hours on one A10G. 761 rows longer than 1,536 tokens were left out, so it saw 32,305 rows.
 
