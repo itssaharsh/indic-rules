@@ -43,3 +43,6 @@ storage_state*.json
 /CLAUDE.md
 /PROMPTS.md
 /docs/memory/
+
+# Claude Code local settings (frozen-baseline hook)
+/.claude/settings.local.json

@@ -1,9 +1,19 @@
-"""Load the released adapter on Kaggle's free GPU and compare it with the base model on benchmark prompts.
+"""The rule survives the language: Qwen3.5-4B plus a 42 MB LoRA adapter keeps the rules in a prompt more often in 14 Indian
+languages, 48.5% to 55.1% of IndicIFEval prompts with every rule kept and no looping, +6.7 points (95% interval 4.6 to 8.8;
++10.6 on the benchmark's own count, which also passes looping answers). For developers whose code reads a small model's
+Indian-language answers.
 
-Takes N different prompts from each of IndicIFEval's 14 Indian-language splits (56 prompts by default), answers each
-with Qwen3.5-4B and with Qwen3.5-4B plus the adapter (greedy, at most 1,280 new tokens, thinking off), and prints the
-benchmark checker's verdicts and one answer pair. A small sample, so expect noise: the full numbers are in the model card.
-Tested with transformers 5.27.0, peft 0.22.0, torch 2.11.0 on a Tesla T4.
+Two real prompts and the stored answers (full numbers and method: the model card):
+  Hindi (nvidia/IFEval-Hi): "...अपने जवाब को दोहरे उद्धरण चिह्नों में लिखे।" (write the answer inside double quotation marks)
+    base:    हाँ, भारतीय संस्कृति की विविधता हमारे समाज को एक अदम्य मजबूती प्रदान करती है। ...   no quotation marks
+    adapter: "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनती है। ..."   rule kept
+  Bengali (IndicIFEval 1508): a haiku about a lion with the keywords বনসমূহ and "ধাঁধা", no commas
+    base:    সোনালী বন, / ধাঁধায় লুকানো শিকার, / চোখের দিকে তাকিয়ে।   two commas, keyword missing
+    adapter: বনসমূহে / ধাঁধা ঘিরে / সিংহ ঘুমিয়ে আছে   both rules kept
+
+This notebook answers N prompts from each of the 14 Indian-language splits (56 by default) with the base model and with the
+adapter (greedy, at most 1,280 new tokens, thinking off) and prints the benchmark checker's verdicts and one answer pair.
+A small sample, so expect noise. Tested with transformers 5.27.0, peft 0.22.0, torch 2.11.0 on a Tesla T4.
 Attach the model `saharshtibrewala/qwen35-4b-indic-rules-lora` and turn on a GPU and internet.
 """
 import contextlib, glob, io, os, subprocess, sys, urllib.request, zipfile

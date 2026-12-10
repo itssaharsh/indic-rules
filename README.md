@@ -1,23 +1,26 @@
 # The rule survives the language
 
-**A small open model that does what the prompt says, in Indian languages.** Ask Qwen3.5-4B in English for "exactly three bullet points" or "your answer in quotation marks" and it complies 88 times in 100. Ask the same thing in Hindi, Tamil or Bengali and it complies 55 times in 100. This adapter raises that to 66, and it holds for languages it was never trained on.
+**This adapter makes Qwen3.5-4B keep the rules in a prompt in 14 Indian languages: 55.1% of prompts with every rule kept and no looping, against 48.5% for the base model, +6.7 points (95% interval 4.6 to 8.8).** On the benchmark's own count, which also passes answers that loop, it is 55.3% to 65.9%, +10.6.
 
-One real prompt from an independent Hindi test set (nvidia/IFEval-Hi), with both answers as stored:
+**For** a developer who runs a small model on their own hardware and whose code reads its Indian-language answers: a helpline bot that must reply in the customer's language, a form field with a length limit, a template that takes exactly three options. A broken rule is a broken product.
 
-> **Prompt:** क्या आपको लगता है की भारतीय संस्कृतिक विविधता हमारे समाज को मजबूत बनती है। अपने जवाब को दोहरे उद्धरण चिह्नों में लिखे।
-> *(Do you think India's cultural diversity makes our society stronger? Write your answer inside double quotation marks.)*
+**Try it.** Two real prompts and both stored answers.
+
+> **Hindi** (nvidia/IFEval-Hi, an independent test set): क्या आपको लगता है की भारतीय संस्कृतिक विविधता हमारे समाज को मजबूत बनती है। अपने जवाब को दोहरे उद्धरण चिह्नों में लिखे।
+> *(Does India's cultural diversity make our society stronger? Write your answer inside double quotation marks.)*
 >
-> **Qwen3.5-4B:** हाँ, भारतीय संस्कृति की विविधता हमारे समाज को एक अदम्य मजबूती प्रदान करती है। यह विविधता हमें एकता में भी मजबूत बनाती है और हमें एक-दूसरे की समझ और सम्मान सिखाती है।
-> *No quotation marks: the rule is ignored.*
+> **Qwen3.5-4B:** हाँ, भारतीय संस्कृति की विविधता हमारे समाज को एक अदम्य मजबूती प्रदान करती है। यह विविधता हमें एकता में भी मजबूत बनाती है और हमें एक-दूसरे की समझ और सम्मान सिखाती है। *No quotation marks.*
 >
-> **With the adapter:** "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनती है। यह विविधता हमें एक-दूसरे से मिलना, समझना और सम्मान करना सिखाती है, जिससे सामाजिक एकता और सामंजस्य की मजबूत नींव तैयार होती है।"
-> *Rule kept.*
+> **With the adapter:** "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनती है। यह विविधता हमें एक-दूसरे से मिलना, समझना और सम्मान करना सिखाती है, जिससे सामाजिक एकता और सामंजस्य की मजबूत नींव तैयार होती है।" *Rule kept.*
 
-On that test set the adapter fixes 127 prompts the base model gets wrong and breaks 55 it got right, of 848.
+> **Bengali** (IndicIFEval, prompt 1508): বনসমূহ এবং "ধাঁধা" এই কীওয়ার্ডগুলি ব্যবহার করে একটি সিংহ সম্পর্কে একটি হাইকু লিখুন। আপনার হাইকুতে কমা ব্যবহার করা থেকে বিরত থাকুন।
+> *(Write a haiku about a lion with the keywords "forests" and "riddle". Do not use commas.)*
+>
+> **Qwen3.5-4B:** সোনালী বন,<br>ধাঁধায় লুকানো শিকার,<br>চোখের দিকে তাকিয়ে। *Two commas, and "forests" missing.*
+>
+> **With the adapter:** বনসমূহে<br>ধাঁধা ঘিরে<br>সিংহ ঘুমিয়ে আছে *Both rules kept.*
 
-**Who it is for.** A developer who runs a small model on their own hardware for a product in an Indian language: a helpline bot that must reply in the customer's language, a form assistant whose answer goes into a field with a length limit, a message template that takes exactly three options. The model's answer is read by code, so a broken rule is a broken product.
-
-**What was built.** A training set of 33,066 prompts with rules and answers in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and then checked by code, rule by rule; and a LoRA adapter (a small add-on file, 42 MB, that changes how the base model behaves) trained on it. Measured on the public IndicIFEval benchmark: **55.3% to 65.9% of prompts with every rule kept across 14 Indian languages, +10.6 points, 95% interval 8.6 to 12.7** (+6.7 on a stricter count that also fails every answer that repeats itself). Built by one person for the Adaptive Intelligence Challenge.
+**What was built.** 33,066 prompts with rules and answers in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and checked by code, rule by rule; and a 42 MB LoRA adapter trained on them. Six languages never in the training set gain almost as much as the eight that were. Built by one person for the Adaptive Intelligence Challenge.
 
 ![Base against adapter, one row per language](figures/per-language.png)
 
@@ -56,6 +59,8 @@ Prompts where every rule was kept, %. Greedy decoding, at most 1,280 new tokens,
 Every one of the 14 native-script languages improves, from +1.8 (Urdu) to +16.9 (Punjabi). English gets worse; see Limits.
 
 **A stricter count.** The checkers test rules, not whether an answer is worth reading, and a model can keep "at least 300 words" by going round in a loop. With the adapter more answers loop (23.6% against 18.4% in native script; a loop is a run of 8 words that occurs 5 times or more). Counting every looping answer as a failure even when it keeps the rules, the native-script result is 48.5 to 55.1, **+6.7 [4.6, 8.8]**; Roman script +5.4 [4.0, 7.0]; English -6.3 [-9.8, -2.9] ([results/repetition.md](results/repetition.md), [eval/repetition.py](eval/repetition.py)). The training answers are not the source: 19 of the 33,066 loop.
+
+**Why, from the stored answers (hypothesis: no run has tested it yet).** The extra loops sit on rules that ask for length. Under "at least N words, sentences or paragraphs" 49.7% of the adapter's native-script answers loop against 37.9% for the base (602 prompts); under "less than N" 18.8% against 11.0%; on prompts with no length rule 21.3% against 17.0%. 814 of the 999 answers that loop only with the adapter run into the 1,280-token limit. The training answers are short (110 to 190 words on average) and the adapter's finished answers are shorter than the base's (median 85 words against 100), so the likely mechanism is: it learned to keep the rule but not to write a long answer, and meets a length demand by repeating itself until it is cut. English falls by 35 prompts lost against 17 gained, of 490; only 6 of the 35 loop, and the broken rules are spread out (no rule type breaks in more than 6 of the 35). Earlier checks ruled out the English training rows, the strength of the update and wrong-script answers (see Limits). The remaining hypothesis is a general shift toward the Indian-language training answers that a base already at 88% in English can only lose from.
 
 IFEval-Hi's own checker is offline (the repository its notes link to returns 404), so its prompts were scored with IndicIFEval's Hindi checkers. That is not an official IFEval-Hi score. At that set's own limit of 4,096 tokens the gain is +8.1 [5.2, 11.2].
 
@@ -161,7 +166,7 @@ The scoring script pins its packages to those of 7 Dec 2026 (vLLM 0.34.0) and ta
 
 ## Limits
 
-- **English gets worse: -3.7 points [-6.5, -0.6].** We looked for one cause and did not find one: it is not the English rows (an adapter trained without them loses as much), not the rule sentences, not the strength of the update, not answers in the wrong script. The base is near its ceiling in English and any of these adapters trades about 40 passing prompts for 20. Keep the base model for English.
+- **English gets worse: -3.7 points [-6.5, -0.6].** We looked for one cause and did not find one: it is not the English rows (an adapter trained without them loses as much), not the rule sentences, not the strength of the update, not answers in the wrong script. The base is near its ceiling in English and this adapter loses 35 passing prompts and gains 17, of 490. Keep the base model for English.
 - **It is still wrong a third of the time** in native script and more than half the time in Roman script.
 - **Long answers loop, and the adapter makes that more frequent.** A quarter of all answers run to the 1,280-token limit (3,593 of 14,210; base 3,775), most of them repeating themselves; in native script a cut answer passes 42% of the time, a finished one 74%. By the loop test above, 23.6% of the adapter's native-script answers loop against 18.4% of the base's, most often under rules that ask for a number of sentences or words. With looping answers counted as failures the gain is +6.7, not +10.6. Decoding here is greedy with no repetition penalty, as the benchmark sets it; a penalty was not tested with the adapter.
 - **Rule types outside the 20 in the dataset do not improve.** Word and sentence counts do not improve either, and "include these keywords" gets worse.
