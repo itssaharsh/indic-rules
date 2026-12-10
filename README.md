@@ -1,8 +1,8 @@
 # The rule survives the language
 
-**This adapter makes Qwen3.5-4B keep the rules in a prompt in 14 Indian languages: 55.15% of prompts with every rule kept and no looping, against 48.47% for the base model, +6.7 points (95% interval 4.6 to 8.8).** On the benchmark's own count, which also passes answers that loop, it is 55.3% to 65.9%, +10.6.
+**This 42 MB add-on (a LoRA adapter) makes the open model Qwen3.5-4B keep the rules in a prompt in 14 Indian languages: 55.15% of prompts with every rule kept and no looping, against 48.47% for the base model, +6.7 points (95% interval 4.6 to 8.8).** The benchmark's own count, which also passes looping answers, gives +10.6.
 
-**For** a developer who runs a small model on their own hardware and whose code reads its Indian-language answers: a helpline bot that must reply in the customer's language, a form field with a length limit, a template that takes exactly three options. A broken rule is a broken product.
+**For** a developer who runs a small model on their own hardware and whose code reads its Indian-language answers: a helpline bot that must reply in the customer's language (kept 32% of the time before, 74% after), a reply that must carry no commas (58% to 84%). A broken rule is a broken product.
 
 **Try it.** Two real prompts and both stored answers.
 
@@ -20,7 +20,7 @@
 >
 > **With the adapter:** বনসমূহে<br>ধাঁধা ঘিরে<br>সিংহ ঘুমিয়ে আছে *Both rules kept.*
 
-**What was built.** 33,066 prompts with rules and answers in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and checked by code, rule by rule; and a 42 MB LoRA adapter trained on them. Six languages never in the training set gain almost as much as the eight that were. Built by one person for the Adaptive Intelligence Challenge.
+**What was built.** 33,066 prompts with rules and answers in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and checked by code, rule by rule; and the adapter trained on them. Six languages never in the training set gain almost as much as the eight that were. Built by one person for the Adaptive Intelligence Challenge.
 
 ![Base against adapter, one row per language](figures/per-language.png)
 
@@ -37,7 +37,7 @@
 1. **Rule-following transfers across languages and scripts.** Six languages never in the training set gain +10.0 points, almost as much as the eight that were (+11.1). Prompts typed in Roman letters, also never trained on, gain +9.1.
 2. **Checking the training answers by code is worth 4 points** over using them as generated, measured with a paired control (+4.0, interval 2.6 to 5.4).
 3. **The benchmark's Urdu checker cannot see Urdu punctuation.** Adaption's Visualize surfaced it; it changes 24 of 490 Urdu verdicts for the base model.
-4. **Why a win rate above 0.5 can sit beside no gain on a public benchmark:** AutoScientist's Qwen3.5-4B adapters are fitted to a build of the model that computes differently from the public weights under a current library, shown with loss numbers on both.
+4. **A reproducible finding for Adaption's platform:** AutoScientist's Qwen3.5-4B adapters are fitted to a build (`togethercomputer/Qwen3.5-4B`, transformers 5.13.0) that computes differently from the public weights (answer loss 1.73 against 1.01 on the same rows), so a win rate above 0.5 there sits beside no gain on the public model. On Qwen3-4B-Base, whose build matches, the same dataset through AutoScientist gains +24.7.
 
 ## The problem
 
@@ -45,7 +45,7 @@ Qwen3.5-4B is a small open model people can host themselves. On prompts whose ru
 
 ## Result
 
-Prompts where every rule was kept, %. Greedy decoding, at most 1,280 new tokens, thinking off, the benchmark's own checkers; base and adapter on the same engine and the same prompts. Intervals are 95%, from 2,000 paired resamples of the prompts.
+Prompts where every rule was kept, %, on the benchmark's own count. Greedy decoding, at most 1,280 new tokens, thinking off, the benchmark's own checkers; base and adapter on the same engine and the same prompts. Intervals are 95%, from 2,000 paired resamples of the prompts.
 
 | Test | Prompts | Base | With adapter | Difference |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ Full tables: [results/translated-splits.md](results/translated-splits.md), [resu
 
 The cause is in the benchmark's checker: it ends a sentence at `. ? !` and the danda and looks only for the ASCII comma, so the Urdu full stop `۔`, question mark `؟` and comma `،` do not count. Three Urdu sentences are counted as one, and an Urdu answer full of `،` passes "no commas". The training filter was fixed for Urdu before the final adapter was trained. The benchmark is reported as it scores (Urdu: base 70.2, adapter 72.0); rescoring the same stored answers with Urdu marks counted gives 68.0 and 71.6 ([eval/urdu_punctuation.py](eval/urdu_punctuation.py)).
 
-**AutoScientist** trained seven adapters on this dataset, at no credit cost, and scored each against its base (its win rate). Every run was given the code-verified rows as they are (`training_method="instruction"`, raw mode) with its own data augmentation switched off (`augmentation_domain_rows=0`, `augmentation_general_rows=0` in [data/train.py](data/train.py)), so that each adapter learned only from rows the checkers had passed. Whether augmentation would have helped was not tested; that is a limit of how we used the tool. Each run scored by us on the benchmark:
+**AutoScientist** learned the rules from this dataset: on Qwen3-4B-Base, where its build matches the public weights, it reaches a 0.82 win rate and +24.7 [21.5, 27.8] on the benchmark. It trained seven adapters in all, at no credit cost, and scored each against its base (its win rate). Every run was given the code-verified rows as they are (`training_method="instruction"`, raw mode) with its own data augmentation switched off (`augmentation_domain_rows=0`, `augmentation_general_rows=0` in [data/train.py](data/train.py)), so that each adapter learned only from rows the checkers had passed. Whether augmentation would have helped was not tested; that is a limit of how we used the tool. Each run scored by us on the benchmark:
 
 | AutoScientist run | Win rate it reported | IndicIFEval, native: base to adapter |
 |---|---|---|
@@ -172,6 +172,7 @@ The scoring script pins its packages to those of 7 Dec 2026 (vLLM 0.34.0) and ta
 - **Rule types outside the 20 in the dataset do not improve.** Word and sentence counts do not improve either, and "include these keywords" gets worse.
 - **The check covers rules, not facts.** The builder read 50 pilot answers himself and found factual errors in several. This adapter makes a model more obedient, not more correct.
 - **The training filter and the test use the same checkers.** Rows were kept because IndicIFEval's checkers passed them, and the same checkers score the benchmark, so the adapter may have learned what these checkers accept (they count `*` lines as bullets, for example) and not only what a person would accept. What speaks against a pure checker effect: languages and a script the filter never touched gain almost as much, and the builder agreed with the checker on 38 of 40 passing rows he read. What does not: IFEval-Hi was also scored with these checkers, because its own are offline.
+- **No thinking-on arm for Qwen3.5-4B.** On Qwen3.5-2B the reasoning did not finish inside 4,096 tokens, so it is not a usable control at this budget.
 - **One base model, one seed.** The intervals cover the choice of test prompts, not a rerun of training.
 - The translated IndicIFEval splits were used to make decisions (which rule types to add, which arm to release); the IFEval-Hi result is the one number that was not.
 
