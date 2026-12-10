@@ -121,3 +121,7 @@ The expectation was "above the base, by less than on the translated splits". Abo
 4. Unseen languages gain at least half of the trained ones: **held**, +10.0 [7.6, 12.4] on six unseen against +11.1 [8.9, 13.5] on eight trained (the split became 8 and 6 when Marathi was removed).
 5. Roman-script splits and held-out rule types gain more than zero with the interval above zero: **held for Roman script**, +9.1 [7.4, 10.6]; **not shown for the four held-out rule types**, 68.4 to 69.4 at instruction level, inside the noise.
 6. English does not fall by more than 2 points: **failed**, -3.7 [-6.5, -0.6].
+
+## Note, 10 Dec 2026 about 05:15 UTC: a stricter count, added after the results (not a prediction)
+
+Reading the demo notebook's output showed an adapter answer that kept a word-count rule by repeating itself. `eval/repetition.py` was written after that and run on the stored answers of the translated splits (`results/repetition.md`): 18.4% of the base's native-script answers and 23.6% of the adapter's contain a run of 8 words 5 times or more. With every such answer counted as a failure, native script goes from 48.5 to 55.1, +6.7 [4.6, 8.8]; Roman script +5.4 [4.0, 7.0]; English -6.3 [-9.8, -2.9]. The loop test and its threshold were taken unchanged from `eval/token_limit.py`, written on 8 Dec, and not tuned on this result. Both counts are reported. Next, not yet run: the same pair of arms with a repetition penalty of 1.1 (the scorer's `penalty` arm), to see whether a decoding setting removes the loops without losing the rules.
