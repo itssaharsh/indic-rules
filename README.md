@@ -86,6 +86,26 @@ On Qwen3-4B-Base, where the archive names the public weights, the same dataset t
 
 The released adapter therefore uses the Adaption-made dataset with a plain LoRA at library defaults ([eval/plain_lora.py](eval/plain_lora.py)): rank 8, the seven projection layers of the language model, learning rate 5e-5, 3 epochs, loss on the answer only, 12,117 steps, about 9.5 hours on one A10G. 761 rows longer than 1,536 tokens were left out, so it saw 32,305 rows.
 
+## Use it
+
+```python
+import torch
+from peft import PeftModel
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("Qwen/Qwen3.5-4B")
+model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen3.5-4B", torch_dtype=torch.bfloat16, device_map={"": 0})
+model = PeftModel.from_pretrained(model, "itssaharsh/Qwen3.5-4B-indic-rules-lora")
+
+prompt = "मानसून पर एक छोटा लेख लिखिए। उत्तर में ठीक 3 बुलेट पॉइंट हों और कहीं भी अल्पविराम न हो।"
+text = tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+ids = tok(text, return_tensors="pt", add_special_tokens=False).to(model.device)
+out = model.generate(**ids, max_new_tokens=1280, do_sample=False)
+print(tok.decode(out[0, ids.input_ids.shape[1]:], skip_special_tokens=True))
+```
+
+The adapter was trained and tested with thinking off and no system prompt. A [Kaggle notebook](https://www.kaggle.com/code/saharshtibrewala/indic-rules-adapter-demo) runs this on a free GPU against the base model on 48 benchmark prompts and prints the checker's verdicts.
+
 ## Reproduce
 
 Needs [uv](https://docs.astral.sh/uv/). No account or token: every repository is public.
@@ -118,7 +138,7 @@ The scoring script pins its packages to those of 7 Dec 2026 (vLLM 0.34.0) and ta
 
 - **English gets worse: -3.7 points [-6.5, -0.6].** We looked for one cause and did not find one: it is not the English rows (an adapter trained without them loses as much), not the rule sentences, not the strength of the update, not answers in the wrong script. The base is near its ceiling in English and any of these adapters trades about 40 passing prompts for 20. Keep the base model for English.
 - **It is still wrong a third of the time** in native script and more than half the time in Roman script.
-- **A quarter of all answers run to the 1,280-token limit** (3,593 of 14,210; base 3,775), most of them repeating themselves, and those pass less than half as often as finished ones in Indian languages.
+- **A quarter of all answers run to the 1,280-token limit** (3,593 of 14,210; base 3,775), most of them repeating themselves. In native script a cut answer passes 42% of the time, a finished one 74%.
 - **Rule types outside the 20 in the dataset do not improve.** Word and sentence counts do not improve either, and "include these keywords" gets worse.
 - **The check covers rules, not facts.** The builder read 50 pilot answers himself and found factual errors in several. This adapter makes a model more obedient, not more correct.
 - **One base model, one seed.** The intervals cover the choice of test prompts, not a rerun of training.
