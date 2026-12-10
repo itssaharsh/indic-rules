@@ -99,3 +99,25 @@ The two untouched sets are now run once each, base and this adapter, same engine
 2. `indicifeval-ground` (28 splits, natively written prompts), at most 1,280 new tokens.
 
 Expectation, written before the run: the adapter is above the base on both sets, by less than on the translated splits, because the training prompts were translated from English tasks like the translated splits and unlike these two sets. Whatever comes out is reported next to the translated splits, and no setting is changed after the scores are seen.
+
+## Results, 10 Dec 2026: `nvidia/IFEval-Hi`, run once as fixed in the note above
+
+848 Hindi prompts from another team, never used for any choice here; IndicIFEval's Hindi checkers (not an official IFEval-Hi score); base and `v32-plainlora` on the same prompts (`results/ifeval-hi.md`, `eval/confirm.py`):
+
+| limit on new tokens | metric | base | with the adapter | difference, 95% interval |
+|---|---|---|---|---|
+| 1,280 (our setting) | prompt-level loose | 59.7 | 68.2 | +8.5 [5.4, 11.6] |
+| 1,280 | prompt-level strict | 54.7 | 64.3 | +9.6 [6.5, 12.6] |
+| 4,096 (that set's own) | prompt-level loose | 61.6 | 69.7 | +8.1 [5.2, 11.2] |
+| 4,096 | prompt-level strict | 56.8 | 65.7 | +8.8 [5.9, 11.9] |
+
+The expectation was "above the base, by less than on the translated splits". Above the base: yes. By less: no for Hindi, where the translated split gained 4.3 and this set gains 8.5; against the 14-language average (+10.6) it is less.
+
+## The six hypotheses, marked for the final adapter (translated splits; the base rerun under the package pin is still owed and may move each number by a few tenths)
+
+1. At least +10 on the native-script average: **held at the point value**, +10.6 [8.5, 12.8]; the interval reaches below 10.
+2. Beats an adapter trained on no-rule rows by at least 5: **held** at first-slice scale, 62.4 against 50.9.
+3. Beats the same rows before the code filter: **held**, +4.0 [2.6, 5.4] at first-slice scale.
+4. Unseen languages gain at least half of the trained ones: **held**, +10.0 [7.6, 12.5] on six unseen against +11.1 [8.6, 13.6] on eight trained (the split became 8 and 6 when Marathi was removed).
+5. Roman-script splits and held-out rule types gain more than zero with the interval above zero: **held for Roman script**, +9.1 [7.5, 10.6]; **not shown for the four held-out rule types**, 68.4 to 69.4 at instruction level, inside the noise.
+6. English does not fall by more than 2 points: **failed**, -3.7 [-6.5, -0.6].
