@@ -24,9 +24,12 @@ assert set(ARMS) <= {"plain", "system", "penalty", "think", "long"}, ARMS
 NATIVE = "as bn gu hi kn ml mr ne or pa sa ta te ur".split()
 # indicifeval-trans: the translated subset (29 splits). indicifeval-ground: prompts written in each language from
 # native text, no English split; kept unscored until the final adapter was chosen, then run once.
+# ifeval-hi: nvidia/IFEval-Hi, 848 Hindi prompts from another team, kept unscored the same way. The checker fork its
+# EVAL.md names is offline (404), so its answers are checked with IndicIFEval's Hindi checkers: not an official score.
 CONFIG = os.environ.get("CONFIG", "indicifeval-trans")
-assert CONFIG in ("indicifeval-trans", "indicifeval-ground"), CONFIG
-SPLITS = os.environ.get("SPLITS", "").split() or ["en"] * (CONFIG == "indicifeval-trans") + NATIVE + [f"{l}_roman" for l in NATIVE]
+assert CONFIG in ("indicifeval-trans", "indicifeval-ground", "ifeval-hi"), CONFIG
+SPLITS = os.environ.get("SPLITS", "").split() or (["hi"] if CONFIG == "ifeval-hi" else
+          ["en"] * (CONFIG == "indicifeval-trans") + NATIVE + [f"{l}_roman" for l in NATIVE])
 MAX_NEW, MAX_LONG, MAX_LEN = 1280, 4096, 8192
 ADAPTER = os.environ.get("ADAPTER")  # a LoRA repo on Hugging Face, or a local folder; every arm then runs with it
 LABEL = os.environ.get("LABEL", "")  # names the adapter in output files and result lines
@@ -39,7 +42,7 @@ def checkers():
         with urllib.request.urlopen(REPO_ZIP) as r:
             zipfile.ZipFile(io.BytesIO(r.read())).extractall("/tmp/indicifeval_src")
         os.rename(glob.glob("/tmp/indicifeval_src/*")[0], WORK)
-    sys.path.insert(0, f"{WORK}/lm-evaluation-harness/custom_configs/{CONFIG}")
+    sys.path.insert(0, f"{WORK}/lm-evaluation-harness/custom_configs/{'indicifeval-trans' if CONFIG == 'ifeval-hi' else CONFIG}")
     with contextlib.redirect_stdout(io.StringIO()):
         import utils
     import langdetect
@@ -60,8 +63,11 @@ def run_model(model):
     from datasets import load_dataset
     from vllm import LLM, SamplingParams
     utils = checkers()
-    docs = [{**d, "split": s} for s in SPLITS for d in load_dataset("ai4bharat/IndicIFEval", CONFIG, split=s)]
+    load = (lambda s: load_dataset("nvidia/IFEval-Hi", split="train")) if CONFIG == "ifeval-hi" else (lambda s: load_dataset("ai4bharat/IndicIFEval", CONFIG, split=s))
+    docs = [{**d, "split": s} for s in SPLITS for d in load(s)]
     assert not score(utils, docs[0], "")["prompt_level_loose_acc"], "an empty reply must fail"
+    for d in docs:  # every prompt's arguments must be readable by the checker before the GPU is used
+        score(utils, d, "")
     lora = None
     if ADAPTER:
         from huggingface_hub import snapshot_download

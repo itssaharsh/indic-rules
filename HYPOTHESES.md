@@ -88,3 +88,14 @@ What it means for the benchmark's Urdu score, measured on answers we had already
 2. Urdu, last sentence of the note above. "A gain of 1.0" is five prompts of 490 and has no interval; read it as "no loss on Urdu once Urdu punctuation counts", not as a gain. The two scoring passes of that rescoring did not share a seeded language detector, so one or two of the "verdicts that change" per arm are detector noise; the script now seeds it.
 3. The base arm was scored before the package set was pinned (same engine version). It is rerun under the pin together with the final arms, and that rerun is the base every final difference is taken against.
 
+
+## Note, 10 Dec 2026 about 02:40 UTC, before either untouched set was scored: the final adapter and how the two sets are run
+
+The final adapter is `v32-plainlora`: Qwen3.5-4B with a plain LoRA (rank 8, 3 epochs, learning rate 5e-5) trained on the 33,066 code-verified rows of dataset version 3.2. It was chosen on the translated splits, where it is the best arm (native +10.6 [8.5, 12.8] over the base). The AutoScientist adapters were not chosen: on Qwen3.5-4B all of them score below the public base, and on Qwen3-4B-Base the adapted model stays below the untuned Qwen3.5-4B.
+
+The two untouched sets are now run once each, base and this adapter, same engine, same package pin, greedy, thinking off:
+
+1. `nvidia/IFEval-Hi` (848 Hindi prompts). Two arms each: at most 1,280 new tokens, the setting of every other number here, and 4,096, the limit that set's own notes name. The checker fork those notes point to returns 404, so answers are checked with IndicIFEval's Hindi checkers; this is not an official IFEval-Hi score and is never called one. Reported: prompt-level loose (our headline metric) and prompt-level strict (that set's headline), with a paired 95% interval for the difference.
+2. `indicifeval-ground` (28 splits, natively written prompts), at most 1,280 new tokens.
+
+Expectation, written before the run: the adapter is above the base on both sets, by less than on the translated splits, because the training prompts were translated from English tasks like the translated splits and unlike these two sets. Whatever comes out is reported next to the translated splits, and no setting is changed after the scores are seen.
