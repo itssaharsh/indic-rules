@@ -20,7 +20,7 @@ configs:
 
 33,066 prompts with explicit rules ("exactly three bullet points", "no commas", "at least 12 sentences", "end with a postscript") and an answer that keeps every rule, in Bengali, Gujarati, Hindi, Malayalam, Punjabi, Tamil, Telugu, Urdu and English. Every answer was written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) in the target language and then checked by code, rule by rule, with the checkers of the [IndicIFEval](https://huggingface.co/datasets/ai4bharat/IndicIFEval) benchmark for that language. Rows that broke a rule are published too, with the verdicts, in the `rejected` config.
 
-Built for the Adaptive Intelligence Challenge. The adapter trained on it is MODEL_LINK; the code is REPO_LINK.
+Built for the Adaptive Intelligence Challenge. The adapter trained on it is [itssaharsh/Qwen3.5-4B-indic-rules-lora](https://huggingface.co/itssaharsh/Qwen3.5-4B-indic-rules-lora); the code is [here](https://github.com/itssaharsh/indic-rules).
 
 ## Why the check matters
 
