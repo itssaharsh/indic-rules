@@ -115,9 +115,9 @@ The expectation was "above the base, by less than on the translated splits". Abo
 
 ## The six hypotheses, marked for the final adapter (translated splits; the base rerun under the package pin is still owed and may move each number by a few tenths)
 
-1. At least +10 on the native-script average: **held at the point value**, +10.6 [8.5, 12.8]; the interval reaches below 10.
+1. At least +10 on the native-script average: **held at the point value**, +10.6 [8.6, 12.7]; the interval reaches below 10.
 2. Beats an adapter trained on no-rule rows by at least 5: **held** at first-slice scale, 62.4 against 50.9.
 3. Beats the same rows before the code filter: **held**, +4.0 [2.6, 5.4] at first-slice scale.
-4. Unseen languages gain at least half of the trained ones: **held**, +10.0 [7.6, 12.5] on six unseen against +11.1 [8.6, 13.6] on eight trained (the split became 8 and 6 when Marathi was removed).
-5. Roman-script splits and held-out rule types gain more than zero with the interval above zero: **held for Roman script**, +9.1 [7.5, 10.6]; **not shown for the four held-out rule types**, 68.4 to 69.4 at instruction level, inside the noise.
+4. Unseen languages gain at least half of the trained ones: **held**, +10.0 [7.6, 12.4] on six unseen against +11.1 [8.9, 13.5] on eight trained (the split became 8 and 6 when Marathi was removed).
+5. Roman-script splits and held-out rule types gain more than zero with the interval above zero: **held for Roman script**, +9.1 [7.4, 10.6]; **not shown for the four held-out rule types**, 68.4 to 69.4 at instruction level, inside the noise.
 6. English does not fall by more than 2 points: **failed**, -3.7 [-6.5, -0.6].

@@ -32,8 +32,9 @@ KINDS = {"v1": "12 rule types of dataset v1", "v2": "8 rule types added in v2", 
 kind = lambda name: "v1" if name in V1 else "never" if name in NEVER else "v2"
 
 
-def interval(stat, n, rng):
+def interval(stat, n):
     """Point value and 95% percentile interval of stat(index array) over resampled prompts."""
+    rng = np.random.default_rng(0)  # the same resamples for every cell, so a number does not depend on which arms are in the folder
     draws = np.array([stat(rng.integers(0, n, n)) for _ in range(B)])
     return stat(np.arange(n)), *np.nanpercentile(draws, [2.5, 97.5])
 
@@ -49,8 +50,7 @@ def fmt(v):
 
 
 if __name__ == "__main__":
-    rng = np.random.default_rng(0)
-    mid, lo, hi = interval(lambda idx: np.arange(100.0)[idx].mean(), 100, rng)
+    mid, lo, hi = interval(lambda idx: np.arange(100.0)[idx].mean(), 100)
     assert lo < mid < hi and abs(mid - 49.5) < 1e-9, "the interval must hold the point value"
 
     from datasets import load_dataset
@@ -93,8 +93,8 @@ if __name__ == "__main__":
     print("| model | arm | splits | " + " | ".join(GROUPS) + " | " + " | ".join(KINDS.values()) + " |")
     print("|---|---|---|" + "---|" * (len(GROUPS) + len(KINDS)))
     for (model, arm), (loose, ok) in arms.items():
-        cells = [fmt(interval(f, len(keys), rng)) if (f := group_stat(loose, v)) else "-" for v in GROUPS.values()]
-        cells += [fmt(interval(f, len(keys), rng)) if (f := rules(ok, h, NATIVE)) else "-" for h in KINDS]
+        cells = [fmt(interval(f, len(keys))) if (f := group_stat(loose, v)) else "-" for v in GROUPS.values()]
+        cells += [fmt(interval(f, len(keys))) if (f := rules(ok, h, NATIVE)) else "-" for h in KINDS]
         print(f"| {model} | {arm} | {len(loose)} | " + " | ".join(cells) + " |", flush=True)
 
     print(f"\nDifference against the `{BASE}` arm of the same model, same prompts, over the splits both arms ran:")
@@ -105,7 +105,7 @@ if __name__ == "__main__":
             continue
         base = arms[(model, BASE)][0]
         diff = {s: loose[s] - base[s] for s in loose if s in base}
-        cells = [fmt(interval(f, len(keys), rng)) if (f := group_stat(diff, v)) else "-" for v in GROUPS.values()]
+        cells = [fmt(interval(f, len(keys))) if (f := group_stat(diff, v)) else "-" for v in GROUPS.values()]
         print(f"| {model} | {arm} | " + " | ".join(cells) + " |", flush=True)
 
     order = ["en"] + NATIVE + GROUPS["roman14"]
