@@ -2,11 +2,12 @@
 # requires-python = ">=3.10,<3.13"
 # dependencies = ["torch", "transformers", "peft", "accelerate", "huggingface_hub"]
 # ///
-"""Control arm: the same training rows through a plain LoRA with the libraries' default hyperparameters.
+"""Train a LoRA on the verified rows with the libraries' default hyperparameters. This is the recipe of the released adapter.
 
 Defaults are those of peft.LoraConfig (r 8, alpha 8, no dropout) and transformers.TrainingArguments
-(learning rate 5e-5, 3 epochs, linear schedule); the loss is on the answer only. Any gap between this adapter and
-the AutoScientist adapter on the same rows is what AutoScientist adds.
+(learning rate 5e-5, 3 epochs, linear schedule); the loss is on the answer only. It began as the control arm for the
+AutoScientist runs on the same rows, with nothing tuned, and became the release when those did not carry over to
+the public weights (see the README).
 The newest checkpoint is kept in OUT_MODEL under checkpoint/ and a restarted job continues from it.
     hf jobs uv run --flavor a10g-small -s HF_TOKEN -e REPO=<dataset> -e FILE=train/<file>.jsonl -e OUT_MODEL=<model repo> eval/plain_lora.py
 """

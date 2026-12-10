@@ -20,7 +20,7 @@ ADAPTER = os.path.dirname(glob.glob("/kaggle/input/**/adapter_config.json", recu
 SPLITS, N, BATCH = os.environ.get("SPLITS", "hi ta").split(), int(os.environ.get("N", "24")), 8
 print("VERSIONS", "transformers", transformers.__version__, "peft", peft.__version__, "torch", torch.__version__, "gpu", torch.cuda.get_device_name(0), flush=True)
 
-with urllib.request.urlopen("https://github.com/AI4Bharat/IndicIFEval/archive/refs/heads/main.zip") as r:
+with urllib.request.urlopen("https://github.com/AI4Bharat/IndicIFEval/archive/c8afd8ee6d8f260628554d5d5b5284a2a9ab83e8.zip") as r:
     zipfile.ZipFile(io.BytesIO(r.read())).extractall("/tmp/indicifeval_src")
 sys.path.insert(0, glob.glob("/tmp/indicifeval_src/*/lm-evaluation-harness/custom_configs/indicifeval-trans")[0])
 with contextlib.redirect_stdout(io.StringIO()):

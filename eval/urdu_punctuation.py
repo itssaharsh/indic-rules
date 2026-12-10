@@ -17,7 +17,7 @@ REPO = os.environ["REPO"]
 URDU_MARKS = str.maketrans({"۔": ".", "؟": "?", "،": ","})  # same mapping and rules as data/verify_rows.py
 READS_PUNCTUATION = ["length_constraints:number_sentences", "punctuation:no_comma", "length_constraints:nth_paragraph_first_word"]
 WORK = "/tmp/indicifeval"
-with urllib.request.urlopen("https://github.com/AI4Bharat/IndicIFEval/archive/refs/heads/main.zip") as f:
+with urllib.request.urlopen("https://github.com/AI4Bharat/IndicIFEval/archive/c8afd8ee6d8f260628554d5d5b5284a2a9ab83e8.zip") as f:
     zipfile.ZipFile(io.BytesIO(f.read())).extractall("/tmp/indicifeval_src")
 os.rename(glob.glob("/tmp/indicifeval_src/*")[0], WORK)
 sys.path.insert(0, f"{WORK}/lm-evaluation-harness/custom_configs/indicifeval-trans")

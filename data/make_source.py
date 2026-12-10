@@ -187,7 +187,7 @@ def checker_ok(rows):
     """Every rule must build in the benchmark's English checker, and a hand-made answer must pass or fail as expected."""
     work = "/tmp/indicifeval"
     if not os.path.isdir(work):
-        with urllib.request.urlopen("https://github.com/AI4Bharat/IndicIFEval/archive/refs/heads/main.zip") as f:
+        with urllib.request.urlopen("https://github.com/AI4Bharat/IndicIFEval/archive/c8afd8ee6d8f260628554d5d5b5284a2a9ab83e8.zip") as f:
             zipfile.ZipFile(io.BytesIO(f.read())).extractall("/tmp/indicifeval_src")
         os.rename(glob.glob("/tmp/indicifeval_src/*")[0], work)
     sys.path.insert(0, f"{work}/lm-evaluation-harness/custom_configs/indicifeval-trans")

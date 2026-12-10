@@ -13,7 +13,7 @@ task files: greedy, at most 1,280 new tokens, thinking off. ARMS and SPLITS sele
 """
 import collections, contextlib, glob, io, json, os, sys, urllib.request, zipfile
 
-REPO_ZIP = "https://github.com/AI4Bharat/IndicIFEval/archive/refs/heads/main.zip"
+REPO_ZIP = "https://github.com/AI4Bharat/IndicIFEval/archive/c8afd8ee6d8f260628554d5d5b5284a2a9ab83e8.zip"
 WORK = "/tmp/indicifeval"
 OUT = os.environ.get("OUT_DIR", "/tmp/out")
 SYSTEM_LINE = ("Follow every instruction in the user's message exactly, including the ones about "
@@ -35,6 +35,10 @@ ADAPTER = os.environ.get("ADAPTER")  # a LoRA repo on Hugging Face, or a local f
 LABEL = os.environ.get("LABEL", "")  # names the adapter in output files and result lines
 ADAPTER_SCALE = float(os.environ.get("ADAPTER_SCALE", "1"))  # strength of the update relative to training; give it its own LABEL
 assert bool(ADAPTER) == bool(LABEL), "set ADAPTER and LABEL together"
+# Extra tokens that end an answer. Qwen3-4B-Base ends generation at <|endoftext|> while its chat template closes a turn
+# with <|im_end|>, so an adapter trained on that template writes on past its answer unless STOP="<|im_end|>" is given.
+# Arms scored this way carry "-stop" in their name.
+STOP = os.environ.get("STOP", "").split()
 
 
 def checkers():
@@ -83,13 +87,15 @@ def run_model(model):
         lora = LoRARequest(LABEL, 1, path)
     llm = LLM(model=model, max_model_len=MAX_LEN, gpu_memory_utilization=0.90, seed=0, enable_lora=bool(ADAPTER), max_lora_rank=64)
     os.makedirs(OUT, exist_ok=True)
+    stop_ids = [llm.get_tokenizer().convert_tokens_to_ids(t) for t in STOP]
+    assert all(isinstance(i, int) and i >= 0 for i in stop_ids), stop_ids
     for arm in ARMS:
         head = [{"role": "system", "content": SYSTEM_LINE}] if arm == "system" else []
         sp = SamplingParams(temperature=0.0, seed=0, max_tokens=MAX_LONG if arm in ("think", "long") else MAX_NEW,
-                            repetition_penalty=1.1 if arm == "penalty" else 1.0)
+                            repetition_penalty=1.1 if arm == "penalty" else 1.0, stop_token_ids=stop_ids or None)
         kw = {"enable_thinking": arm == "think"}
         outs = llm.chat([head + [{"role": "user", "content": d["prompt"]}] for d in docs], sp, chat_template_kwargs=kw, lora_request=lora)
-        arm = f"{arm}+{LABEL}" if LABEL else arm
+        arm = (arm + "-stop" * bool(STOP)) + (f"+{LABEL}" if LABEL else "")
         rows, by_split, by_type = [], collections.defaultdict(list), collections.defaultdict(list)
         think = cut = 0
         for d, o in zip(docs, outs):
