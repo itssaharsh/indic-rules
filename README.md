@@ -85,7 +85,7 @@ Full tables: [results/translated-splits.md](results/translated-splits.md), [resu
 
 ## How Adaption was used
 
-**Adaptive Data** wrote the dataset. 4,470 English prompts with rules (our wording, tasks from databricks-dolly-15k) went in; it translated each into Bengali, Gujarati, Hindi, Malayalam, Punjabi, Tamil, Telugu and Urdu and wrote the answer in that language: 40,498 rows in all, 596 credits with the pilots and the no-rule control. It kept the rules in 93% of English rows and 76 to 85% of rows in the other languages; code removed the rest ([dataset card](https://huggingface.co/datasets/itssaharsh/indic-rules-verified)).
+**Adaptive Data** wrote the dataset. 4,470 English prompts with rules (our wording, tasks from databricks-dolly-15k) went in; it translated each into Bengali, Gujarati, Hindi, Malayalam, Punjabi, Tamil, Telugu and Urdu and wrote the answer in that language: 40,498 rows in all (40,228 after leaving out 270 that ask for an answer in Marathi, a language kept for testing), 596 credits with the pilots and the no-rule control. It kept the rules in 93% of English rows and 76 to 85% of rows in the other languages; code removed the rest ([dataset card](https://huggingface.co/datasets/itssaharsh/indic-rules-verified)).
 
 **Visualize** found a defect in the benchmark. Asked "for each language and rule type, what share of answers is broken", its heatmap put Urdu sentence counts among the worst cells, and the rows it listed were long, correct Urdu answers.
 
@@ -163,6 +163,7 @@ The scoring script pins its packages to those of 7 Dec 2026 (vLLM 0.34.0) and ta
 - **A quarter of all answers run to the 1,280-token limit** (3,593 of 14,210; base 3,775), most of them repeating themselves. In native script a cut answer passes 42% of the time, a finished one 74%.
 - **Rule types outside the 20 in the dataset do not improve.** Word and sentence counts do not improve either, and "include these keywords" gets worse.
 - **The check covers rules, not facts.** The builder read 50 pilot answers himself and found factual errors in several. This adapter makes a model more obedient, not more correct.
+- **The training filter and the test use the same checkers.** Rows were kept because IndicIFEval's checkers passed them, and the same checkers score the benchmark, so the adapter may have learned what these checkers accept (they count `*` lines as bullets, for example) and not only what a person would accept. What speaks against a pure checker effect: languages and a script the filter never touched gain almost as much, and the builder agreed with the checker on 38 of 40 passing rows he read. What does not: IFEval-Hi was also scored with these checkers, because its own are offline.
 - **One base model, one seed.** The intervals cover the choice of test prompts, not a rerun of training.
 - The translated IndicIFEval splits were used to make decisions (which rule types to add, which arm to release); the IFEval-Hi result is the one number that was not.
 
