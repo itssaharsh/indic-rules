@@ -1,21 +1,43 @@
 # The rule survives the language
 
-A LoRA adapter for Qwen3.5-4B that keeps to explicit rules ("exactly three bullet points", "no commas", "answer in Tamil", "two paragraphs") when the prompt is in an Indian language. On the IndicIFEval benchmark it passes **65.9%** of prompts across 14 Indian languages against **55.3%** for the base model: **+10.6 points, 95% interval 8.6 to 12.7**. On a second Hindi test set from another team, never looked at until the adapter was final, it gains **+8.5 points (5.4 to 11.6)**.
+**A small open model that does what the prompt says, in Indian languages.** Ask Qwen3.5-4B in English for "exactly three bullet points" or "your answer in quotation marks" and it complies 88 times in 100. Ask the same thing in Hindi, Tamil or Bengali and it complies 55 times in 100. This adapter raises that to 66, and it holds for languages it was never trained on.
 
-It was trained on 33,066 rows that [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) wrote in eight Indian languages and that code then checked, rule by rule. Built by one person for the Adaptive Intelligence Challenge.
+One real prompt from an independent Hindi test set (nvidia/IFEval-Hi), with both answers as stored:
+
+> **Prompt:** क्या आपको लगता है की भारतीय संस्कृतिक विविधता हमारे समाज को मजबूत बनती है। अपने जवाब को दोहरे उद्धरण चिह्नों में लिखे।
+> *(Do you think India's cultural diversity makes our society stronger? Write your answer inside double quotation marks.)*
+>
+> **Qwen3.5-4B:** हाँ, भारतीय संस्कृति की विविधता हमारे समाज को एक अदम्य मजबूती प्रदान करती है। यह विविधता हमें एकता में भी मजबूत बनाती है और हमें एक-दूसरे की समझ और सम्मान सिखाती है।
+> *No quotation marks: the rule is ignored.*
+>
+> **With the adapter:** "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनती है। यह विविधता हमें एक-दूसरे से मिलना, समझना और सम्मान करना सिखाती है, जिससे सामाजिक एकता और सामंजस्य की मजबूत नींव तैयार होती है।"
+> *Rule kept.*
+
+On that test set the adapter fixes 127 prompts the base model gets wrong and breaks 55 it got right, of 848.
+
+**Who it is for.** A developer who runs a small model on their own hardware for a product in an Indian language: a helpline bot that must reply in the customer's language, a form assistant whose answer goes into a field with a length limit, a message template that takes exactly three options. The model's answer is read by code, so a broken rule is a broken product.
+
+**What was built.** A training set of 33,066 prompts with rules and answers in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and then checked by code, rule by rule; and a LoRA adapter (a small add-on file, 42 MB, that changes how the base model behaves) trained on it. Measured on the public IndicIFEval benchmark: **55.3% to 65.9% of prompts with every rule kept across 14 Indian languages, +10.6 points, 95% interval 8.6 to 12.7.** Built by one person for the Adaptive Intelligence Challenge.
 
 ![Base against adapter, one row per language](figures/per-language.png)
 
 | Released | Link |
 |---|---|
-| Adapter (open weights) | https://huggingface.co/itssaharsh/Qwen3.5-4B-indic-rules-lora and https://www.kaggle.com/models/saharshtibrewala/qwen3.5-4b-indic-rules-lora |
+| Adapter (open weights) | https://huggingface.co/itssaharsh/Qwen3.5-4B-indic-rules-lora and https://www.kaggle.com/models/saharshtibrewala/qwen35-4b-indic-rules-lora |
 | Training set, with the rejected rows | https://huggingface.co/datasets/itssaharsh/indic-rules-verified |
 | Every answer behind every number below | https://huggingface.co/datasets/itssaharsh/indic-rules-eval-outputs |
 | Code | https://github.com/itssaharsh/indic-rules |
 
+## What is new here
+
+1. **Rule-following transfers across languages and scripts.** Six languages never in the training set gain +10.0 points, almost as much as the eight that were (+11.1). Prompts typed in Roman letters, also never trained on, gain +9.1.
+2. **Checking the training answers by code is worth 4 points** over using them as generated, measured with a paired control (+4.0, interval 2.6 to 5.4).
+3. **The benchmark's Urdu checker cannot see Urdu punctuation.** Adaption's Visualize surfaced it; it changes 24 of 490 Urdu verdicts for the base model.
+4. **AutoScientist's Qwen3.5-4B adapters are trained against a different computation of the model than the public weights give today**, with the loss numbers that show it.
+
 ## The problem
 
-Qwen3.5-4B is a small open model people can host themselves. Asked in English to follow rules that a program can check, it gets every rule right in 88.2% of prompts. Asked the same prompts in 14 Indian languages, it gets 55.3%; in the same languages typed in Roman letters, 33.6%. An assistant that is told "reply in two sentences" or "give exactly three options" and does not, in Hindi or Tamil, is one a product team cannot ship.
+Qwen3.5-4B is a small open model people can host themselves. On prompts whose rules a program can check, it keeps every rule in 88.2% of English prompts, 55.3% of the same prompts in 14 Indian languages, and 33.6% when those languages are typed in Roman letters. The largest gaps are plain product needs: "answer in the language I name" is kept 32% of the time in Indian languages, "wrap the answer in quotation marks" 46%, "no commas" 58%, "this many paragraphs" 66%.
 
 ## Result
 
