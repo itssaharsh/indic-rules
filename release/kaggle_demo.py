@@ -63,7 +63,7 @@ for s in SPLITS:
     idx = [i for i, d in enumerate(docs) if d["split"] == s]
     print(f"RESULT {s} prompts={len(idx)} every_rule_kept base={sum(ok_base[i] for i in idx)} adapter={sum(ok_tuned[i] for i in idx)}", flush=True)
 print(f"RESULT all prompts={len(docs)} every_rule_kept base={sum(ok_base)} adapter={sum(ok_tuned)}", flush=True)
-show = next((i for i in range(len(docs)) if ok_tuned[i] and not ok_base[i]), 0)
+show = min((i for i in range(len(docs)) if ok_tuned[i] and not ok_base[i]), key=lambda i: len(base[i]) + len(tuned[i]), default=0)  # the shortest pair the adapter fixed, so it can be read
 print("\nPROMPT\n" + prompts[show] + "\n\nBASE" + (" (kept every rule)" if ok_base[show] else " (broke a rule)") + "\n" + base[show][:1500]
       + "\n\nWITH ADAPTER" + (" (kept every rule)" if ok_tuned[show] else " (broke a rule)") + "\n" + tuned[show][:1500])
 print("DEMO END", flush=True)

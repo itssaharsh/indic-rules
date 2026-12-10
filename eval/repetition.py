@@ -63,5 +63,7 @@ if __name__ == "__main__":
         splits = [s for s in arm if s in base and group(s) == g]
         cells = paired(base, arm, splits, np.random.default_rng(0))
         for name, c in zip(("answer loops", "every rule kept", "every rule kept and the answer does not loop"), cells):
+            if name == "every rule kept":  # that row is table.py's; it is computed here only as a check against it
+                continue
             print(f"| {g} | {len(splits)} | {name} | {c[0]} | {c[1]} | {c[2]} |", flush=True)
     print("REPETITION END", flush=True)

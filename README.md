@@ -17,7 +17,7 @@ On that test set the adapter fixes 127 prompts the base model gets wrong and bre
 
 **Who it is for.** A developer who runs a small model on their own hardware for a product in an Indian language: a helpline bot that must reply in the customer's language, a form assistant whose answer goes into a field with a length limit, a message template that takes exactly three options. The model's answer is read by code, so a broken rule is a broken product.
 
-**What was built.** A training set of 33,066 prompts with rules and answers in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and then checked by code, rule by rule; and a LoRA adapter (a small add-on file, 42 MB, that changes how the base model behaves) trained on it. Measured on the public IndicIFEval benchmark: **55.3% to 65.9% of prompts with every rule kept across 14 Indian languages, +10.6 points, 95% interval 8.6 to 12.7.** Built by one person for the Adaptive Intelligence Challenge.
+**What was built.** A training set of 33,066 prompts with rules and answers in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and then checked by code, rule by rule; and a LoRA adapter (a small add-on file, 42 MB, that changes how the base model behaves) trained on it. Measured on the public IndicIFEval benchmark: **55.3% to 65.9% of prompts with every rule kept across 14 Indian languages, +10.6 points, 95% interval 8.6 to 12.7** (+6.7 on a stricter count that also fails every answer that repeats itself). Built by one person for the Adaptive Intelligence Challenge.
 
 ![Base against adapter, one row per language](figures/per-language.png)
 
@@ -53,6 +53,8 @@ Prompts where every rule was kept, %. Greedy decoding, at most 1,280 new tokens,
 | nvidia/IFEval-Hi, Hindi, run once after the adapter was fixed | 848 | 59.7 | 68.2 | +8.5 [5.4, 11.6] |
 
 Every one of the 14 native-script languages improves, from +1.8 (Urdu) to +16.9 (Punjabi). English gets worse; see Limits.
+
+**A stricter count.** The checkers test rules, not whether an answer is worth reading, and a model can keep "at least 300 words" by going round in a loop. With the adapter more answers loop (23.6% against 18.4% in native script; a loop is a run of 8 words that occurs 5 times or more). Counting every looping answer as a failure even when it keeps the rules, the native-script result is 48.5 to 55.1, **+6.7 [4.6, 8.8]**; Roman script +5.4 [4.0, 7.0]; English -6.3 [-9.8, -2.9] ([results/repetition.md](results/repetition.md), [eval/repetition.py](eval/repetition.py)). The training answers are not the source: 19 of the 33,066 loop.
 
 IFEval-Hi's own checker is offline (the repository its notes link to returns 404), so its prompts were scored with IndicIFEval's Hindi checkers. That is not an official IFEval-Hi score. At that set's own limit of 4,096 tokens the gain is +8.1 [5.2, 11.2].
 
@@ -160,7 +162,7 @@ The scoring script pins its packages to those of 7 Dec 2026 (vLLM 0.34.0) and ta
 
 - **English gets worse: -3.7 points [-6.5, -0.6].** We looked for one cause and did not find one: it is not the English rows (an adapter trained without them loses as much), not the rule sentences, not the strength of the update, not answers in the wrong script. The base is near its ceiling in English and any of these adapters trades about 40 passing prompts for 20. Keep the base model for English.
 - **It is still wrong a third of the time** in native script and more than half the time in Roman script.
-- **A quarter of all answers run to the 1,280-token limit** (3,593 of 14,210; base 3,775), most of them repeating themselves. In native script a cut answer passes 42% of the time, a finished one 74%.
+- **Long answers loop, and the adapter makes that more frequent.** A quarter of all answers run to the 1,280-token limit (3,593 of 14,210; base 3,775), most of them repeating themselves; in native script a cut answer passes 42% of the time, a finished one 74%. By the loop test above, 23.6% of the adapter's native-script answers loop against 18.4% of the base's, most often under rules that ask for a number of sentences or words. With looping answers counted as failures the gain is +6.7, not +10.6. Decoding here is greedy with no repetition penalty, as the benchmark sets it; a penalty was not tested with the adapter.
 - **Rule types outside the 20 in the dataset do not improve.** Word and sentence counts do not improve either, and "include these keywords" gets worse.
 - **The check covers rules, not facts.** The builder read 50 pilot answers himself and found factual errors in several. This adapter makes a model more obedient, not more correct.
 - **The training filter and the test use the same checkers.** Rows were kept because IndicIFEval's checkers passed them, and the same checkers score the benchmark, so the adapter may have learned what these checkers accept (they count `*` lines as bullets, for example) and not only what a person would accept. What speaks against a pure checker effect: languages and a script the filter never touched gain almost as much, and the builder agreed with the checker on 38 of 40 passing rows he read. What does not: IFEval-Hi was also scored with these checkers, because its own are offline.
@@ -172,8 +174,8 @@ The scoring script pins its packages to those of 7 Dec 2026 (vLLM 0.34.0) and ta
 | Path | What |
 |---|---|
 | `data/` | source prompts, the Adaptive Data call, the code check, the release build |
-| `eval/` | scoring, tables with intervals, the LoRA training, the Urdu and token-limit analyses |
-| `results/` | the tables as printed by `eval/table.py` and `eval/confirm.py` |
+| `eval/` | scoring, tables with intervals, the LoRA training, the Urdu, token-limit and repetition analyses |
+| `results/` | the tables as printed by `eval/table.py`, `eval/confirm.py` and `eval/repetition.py` |
 | `figures/` | the chart above (`figures/chart.py`) and the Visualize heatmap |
 | `HYPOTHESES.md` | predictions written before training, each amendment dated, each marked held or failed |
 | `qa/read1-filled.csv` | the builder's own read of 50 answers |
