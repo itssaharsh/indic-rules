@@ -85,7 +85,8 @@ def run_model(model):
             json.dump(cfg, open(f"{path}/adapter_config.json", "w"))
             print(f"ADAPTER_SCALE {ADAPTER_SCALE} lora_alpha={cfg['lora_alpha']} r={cfg['r']}", flush=True)
         lora = LoRARequest(LABEL, 1, path)
-    llm = LLM(model=model, max_model_len=MAX_LEN, gpu_memory_utilization=0.90, seed=0, enable_lora=bool(ADAPTER), max_lora_rank=64)
+    seqs = {"max_num_seqs": int(os.environ["MAX_SEQS"])} if os.environ.get("MAX_SEQS") else {}  # a 16 GB GPU cannot hold the engine's default of 256 answers at once
+    llm = LLM(model=model, max_model_len=MAX_LEN, gpu_memory_utilization=0.90, seed=0, enable_lora=bool(ADAPTER), max_lora_rank=64, **seqs)
     os.makedirs(OUT, exist_ok=True)
     stop_ids = [llm.get_tokenizer().convert_tokens_to_ids(t) for t in STOP]
     assert all(isinstance(i, int) and i >= 0 for i in stop_ids), stop_ids
