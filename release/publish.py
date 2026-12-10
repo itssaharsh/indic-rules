@@ -7,8 +7,9 @@
 The model card is README.md with a metadata header; links into this repository are made absolute. Everything stays
 private until the script is run with PUBLIC=1. Run from the repository root.
     ADAPTER_DIR=<folder with adapter_config.json and adapter_model.safetensors> uv run release/publish.py
+With KAGGLE_DIR set, the same card is written there as model-metadata.json for `kaggle models update -p <folder>`.
 """
-import os, re
+import json, os, re
 
 from huggingface_hub import HfApi
 
@@ -52,6 +53,12 @@ api.upload_file(path_or_fileobj=(HEADER + card).encode(), path_in_repo="README.m
 api.upload_folder(folder_path="figures", path_in_repo="figures", repo_id=MODEL, allow_patterns="*.png")
 api.upload_file(path_or_fileobj=data_card.encode(), path_in_repo="README.md", repo_id=DATA, repo_type="dataset")
 api.upload_file(path_or_fileobj=OUTPUTS_CARD.encode(), path_in_repo="README.md", repo_id=OUTPUTS, repo_type="dataset")
+if os.environ.get("KAGGLE_DIR"):  # Kaggle shows no files beside the card, so its figures point at the code repository
+    meta = {"ownerSlug": "saharshtibrewala", "slug": "qwen35-4b-indic-rules-lora", "title": "Qwen3.5-4B Indic rules (LoRA)",
+            "subtitle": "Keeps explicit rules in 14 Indian languages: +10.6 points on IndicIFEval over Qwen3.5-4B",
+            "isPrivate": os.environ.get("PUBLIC") != "1", "publishTime": "", "provenanceSources": "",
+            "description": card.replace("](figures/", f"]({CODE.replace('github.com', 'raw.githubusercontent.com')}/main/figures/")}
+    json.dump(meta, open(os.path.join(os.environ["KAGGLE_DIR"], "model-metadata.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 if os.environ.get("PUBLIC") == "1":
     for repo, kind in ((MODEL, "model"), (DATA, "dataset"), (OUTPUTS, "dataset")):
         api.update_repo_settings(repo, private=False, repo_type=kind)
