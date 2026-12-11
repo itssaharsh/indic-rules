@@ -71,6 +71,19 @@ Every one of the 14 native-script languages improves, from +1.8 (Urdu) to +16.9 
 
 IFEval-Hi's own checker is offline (the repository its notes link to returns 404), so its prompts were scored with IndicIFEval's Hindi checkers. That is not an official IFEval-Hi score. At that set's own limit of 4,096 tokens the gain is +8.1 [5.2, 11.2].
 
+**Other open models of the same size**, scored the same way on the same prompts ([results/peers.md](results/peers.md)). Our adapter minus each model, native script, stricter count:
+
+| Model | Decoding | Native, every rule kept | Native, stricter | English | Adapter minus model, native stricter |
+|---|---|---|---|---|---|
+| Qwen3-4B-Instruct-2507 | plain | 47.3 | 40.8 | 88.8 | +14.4 [12.2, 16.7] |
+| Qwen3-4B-Instruct-2507 | penalty 1.1 | 47.8 | 43.6 | 87.8 | +18.5 [16.2, 20.8] |
+| Phi-4-mini-instruct | plain | 24.3 | 15.4 | 71.4 | +39.7 [37.2, 42.2] |
+| Phi-4-mini-instruct | penalty 1.1 | 23.8 | 19.8 | 60.4 | +42.3 [39.6, 45.0] |
+| Qwen3.5-4B + this adapter | plain | 65.9 | 55.1 | 84.5 | |
+| Qwen3.5-4B + this adapter | penalty 1.1 | 66.4 | 62.1 | 80.2 | |
+
+In English Qwen3-4B-Instruct-2507 keeps more rules than this adapter. Gemma 3 4B and Llama 3.2 3B were left out: their weights need an access request.
+
 ## Why it works: four controls
 
 All on the same base model, recipe and test prompts. The first four rows use the first 1,000 source prompts so that only one thing changes at a time.
