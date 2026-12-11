@@ -1,18 +1,18 @@
 """The rule survives the language: Qwen3.5-4B plus a 42 MB LoRA adapter keeps the rules in a prompt more often in 14 Indian
-languages, 48.47% to 55.15% of IndicIFEval prompts with every rule kept and no looping, +6.7 points (95% interval 4.6 to 8.8;
-+10.6 on the benchmark's own count, which also passes looping answers). For developers whose code reads a small model's
-Indian-language answers.
+languages: with a repetition penalty of 1.1 on both, 52.65% to 62.11% of IndicIFEval prompts with every rule kept and no
+looping, +9.5 points (95% interval 7.4 to 11.6; +10.5 on the benchmark's own count). For developers whose code reads a
+small model's Indian-language answers.
 
-Two real prompts and the stored answers (full numbers and method: the model card):
+Two real prompts and the stored answers, repetition penalty 1.1 (full numbers and method: the model card):
   Hindi (nvidia/IFEval-Hi): "...अपने जवाब को दोहरे उद्धरण चिह्नों में लिखे।" (write the answer inside double quotation marks)
-    base:    हाँ, भारतीय संस्कृति की विविधता हमारे समाज को एक अदम्य मजबूती प्रदान करती है। ...   no quotation marks
-    adapter: "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनती है। ..."   rule kept
+    base:    हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को एक अदम्य ताकत और सहानुभूति से भर देती है। ...   no quotation marks
+    adapter: "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनाती है। ... बन सकता है।"   rule kept
   Bengali (IndicIFEval 1508): a haiku about a lion with the keywords বনসমূহ and "ধাঁধা", no commas
-    base:    সোনালী বন, / ধাঁধায় লুকানো শিকার, / চোখের দিকে তাকিয়ে।   two commas, keyword missing
-    adapter: বনসমূহে / ধাঁধা ঘিরে / সিংহ ঘুমিয়ে আছে   both rules kept
+    base:    গরম বন, / পাহাড়ের ধাঁধা, / চোখে পড়ে না সিংহ।   two commas, keyword missing
+    adapter: বনসমূহে ঘুরে বেড়ায় / ধাঁধার মতো অদৃশ্য হয়ে যায় / চোখে পড়ে না শিকার   both rules kept
 
 This notebook answers N prompts from each of the 14 Indian-language splits (56 by default) with the base model and with the
-adapter (greedy, at most 1,280 new tokens, thinking off) and prints the benchmark checker's verdicts and one answer pair.
+adapter (greedy, repetition penalty 1.1, at most 1,280 new tokens, thinking off) and prints the benchmark checker's verdicts and one answer pair.
 A small sample, so expect noise. Tested with transformers 5.27.0, peft 0.22.0, torch 2.11.0 on a Tesla T4.
 Attach the model `saharshtibrewala/qwen35-4b-indic-rules-lora` and turn on a GPU and internet.
 """
@@ -52,7 +52,7 @@ def answer(model, prompts):
         text = [tok.apply_chat_template([{"role": "user", "content": p}], tokenize=False, add_generation_prompt=True, enable_thinking=False) for p in prompts[i:i + BATCH]]
         ids = tok(text, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
         with torch.no_grad():
-            gen = model.generate(**ids, max_new_tokens=1280, do_sample=False)
+            gen = model.generate(**ids, max_new_tokens=1280, do_sample=False, repetition_penalty=1.1)
         out += [t.strip() for t in tok.batch_decode(gen[:, ids.input_ids.shape[1]:], skip_special_tokens=True)]
         print(f"  answered {len(out)} of {len(prompts)}", flush=True)
     return out

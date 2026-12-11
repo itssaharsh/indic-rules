@@ -8,18 +8,18 @@ This example will appear on a public page. Could you confirm that the English in
 *(My English: Write a haiku about a lion with the keywords "forests" and "riddle". Do not use commas.)*
 
 **Answer A:**
-সোনালী বন,
-ধাঁধায় লুকানো শিকার,
-চোখের দিকে তাকিয়ে।
+গরম বন,
+পাহাড়ের ধাঁধা,
+চোখে পড়ে না সিংহ।
 
 *(My comment: it uses two commas, and it does not use the word "বনসমূহ" (forests).)*
 
 **Answer B:**
-বনসমূহে
-ধাঁধা ঘিরে
-সিংহ ঘুমিয়ে আছে
+বনসমূহে ঘুরে বেড়ায়
+ধাঁধার মতো অদৃশ্য হয়ে যায়
+চোখে পড়ে না শিকার
 
-*(My comment: no commas, and both keywords are there.)*
+*(My comment: no commas, and both keywords are there; "ধাঁধা" appears as "ধাঁধার", like a riddle.)*
 
 Questions:
 1. Is the English translation of the request fair? Yes / No (what is wrong?)
