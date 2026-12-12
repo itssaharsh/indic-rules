@@ -174,6 +174,16 @@ REPO=itssaharsh/indic-rules-eval-outputs uv run eval/table.py
 REPO=itssaharsh/indic-rules-eval-outputs FOLDER=ifeval-hi uv run eval/confirm.py
 ```
 
+The penalty, peer and natively-written (ground) tables, from the same files:
+
+```
+uvx --from huggingface_hub hf download itssaharsh/indic-rules-eval-outputs --repo-type dataset --local-dir out
+B=out/indicifeval-baselines
+uv run --with numpy python eval/penalty_table.py $B/Qwen3.5-4B__penalty.jsonl $B/Qwen3.5-4B__penalty+v32-plainlora.jsonl
+uv run --with numpy python eval/peer_table.py $B/Qwen3.5-4B__plain+v32-plainlora.jsonl $B/Qwen3.5-4B__penalty+v32-plainlora.jsonl $B/{Qwen3-4B-Instruct-2507,Phi-4-mini-instruct}__{plain,penalty}.jsonl
+uv run --with numpy python eval/ground_table.py out/indicifeval-ground out/indicifeval-ground
+```
+
 Score the adapter yourself (one 24 GB GPU; about an hour and a half for all 29 splits, or pick a few with `SPLITS`):
 
 ```
