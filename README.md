@@ -164,7 +164,7 @@ out = model.generate(**ids, max_new_tokens=1280, do_sample=False, repetition_pen
 print(tok.decode(out[0, ids.input_ids.shape[1]:], skip_special_tokens=True))
 ```
 
-The adapter was trained and tested with thinking off and no system prompt; use a repetition penalty of 1.1 for prompts translated from English (the headline setting; without it the adapter loops more), and the base model for prompts written natively in an Indian language (see Limits). A [Kaggle notebook](https://www.kaggle.com/code/saharshtibrewala/indic-rules-adapter-demo) runs this on a free GPU against the base model on 56 benchmark prompts, four from each of the 14 languages, and prints the checker's verdicts (the logged run printed 25 of 56 for the base and 35 with the adapter; a sample this small moves between runs). Tested with transformers 5.27.0, peft 0.22.0 and torch 2.11.0.
+The adapter was trained and tested with thinking off and no system prompt; use a repetition penalty of 1.1 for prompts translated from English (the headline setting; without it the adapter loops more), and the base model for prompts written natively in an Indian language (see Limits). A [Kaggle notebook](https://www.kaggle.com/code/saharshtibrewala/indic-rules-adapter-demo) runs this on a free GPU against the base model on 56 benchmark prompts, four from each of the 14 languages, and prints the checker's verdicts (the logged run, repetition penalty 1.1 on both, printed 29 of 56 for the base and 33 with the adapter; a sample this small moves between runs). Tested with transformers 5.27.0, peft 0.22.0 and torch 2.11.0.
 
 ## Reproduce
 
