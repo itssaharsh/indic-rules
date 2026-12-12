@@ -46,3 +46,6 @@ storage_state*.json
 
 # Claude Code local settings (frozen-baseline hook)
 /.claude/settings.local.json
+
+# integrity guard log, stays on this machine
+/.donotsabotage/
