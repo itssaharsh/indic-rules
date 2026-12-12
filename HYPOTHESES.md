@@ -139,3 +139,14 @@ Scored with the same scorer, at most 1,280 new tokens, thinking off; plain decod
 
 The expectation was "above the base, by less than on the translated splits". Native script: **failed**, the adapter is below the base (13 of 14 languages fall with plain decoding, all 14 with the penalty). Roman script: **held** with plain decoding (+8.9 against +9.1 on the translated Roman splits). Read after the scores, not a prediction: half the ground prompts carry one rule, "start paragraph N with the word X"; there the adapter keeps 62.1% against 73.3% for the base, and it opens with the word followed by a colon in 556 of 2,647 answers against 302 for the base, which the checker reads as a different word. None of the 2,058 training answers with that rule open that way. No setting was changed after these scores were seen.
 
+
+## Decision rule, 13 Dec 2026 about 03:00 IST (12 Dec 21:30 UTC), written before any new row is made: adapter version 4
+
+The natively written test above has now been scored and read, so it is no longer untouched for anything trained after this point. What was read: its rule types, its genre tag names and the colon habit; none of its prompts, topics or answers go into training. Version 4 is the same recipe (`eval/plain_lora.py` unchanged: LoRA r 8, alpha 8, learning rate 5e-5, 3 epochs, answer-only loss, rows over 1,536 tokens dropped) trained from scratch on the 33,066 released rows plus new rows from `longform/make_source.py` (long-form genres; "begin with the word X" with a topic word and no paragraph count; sentence counts, keyword counts, forbidden words), translated and answered by Adaptive Data into the same 8 languages as version 3, and kept only if the natively written test's own checker passes them (`longform/verify.py`).
+
+Version 4 replaces the current adapter (`v32-plainlora`) only if all three hold, scored on an A10G with the same scorer, token limit and settings as the current adapter:
+1. Natively written test, plain decoding, native script, every rule kept: version 4 minus the current adapter above zero, with the 95% interval above zero (`eval/ground_table.py` with the current adapter in the base position).
+2. Translated test, repetition penalty 1.1, native script, stricter count: version 4 at most 2.0 points below the current adapter's 62.11.
+3. Translated test, repetition penalty 1.1, English: version 4 at most 2.0 points below the current adapter's 80.2.
+
+Reported whatever the outcome: the six languages with no training rows (as, kn, mr, ne, or, sa) on the natively written test as the cleaner check, since the new rows use its rule forms; Roman script on both tests; IFEval-Hi. If any of the three fails, the current adapter stays the entry and version 4 is reported here as tried. Nothing in this rule changes after the first version 4 score is seen.
