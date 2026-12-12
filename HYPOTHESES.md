@@ -125,3 +125,17 @@ The expectation was "above the base, by less than on the translated splits". Abo
 ## Note, 10 Dec 2026 about 05:15 UTC: a stricter count, added after the results (not a prediction)
 
 Reading the demo notebook's output showed an adapter answer that kept a word-count rule by repeating itself. `eval/repetition.py` was written after that and run on the stored answers of the translated splits (`results/repetition.md`): 18.4% of the base's native-script answers and 23.6% of the adapter's contain a run of 8 words 5 times or more. With every such answer counted as a failure, native script goes from 48.5 to 55.1, +6.7 [4.6, 8.8]; Roman script +5.4 [4.0, 7.0]; English -6.3 [-9.8, -2.9]. The loop test and its threshold were taken unchanged from `eval/token_limit.py`, written on 8 Dec, and not tuned on this result. Both counts are reported. Next, not yet run: the same pair of arms with a repetition penalty of 1.1 (the scorer's `penalty` arm), to see whether a decoding setting removes the loops without losing the rules.
+
+## Results, 12 Dec 2026: `indicifeval-ground`, run once as fixed above (A10G, 11 Dec 19:34 to 12 Dec 02:14 UTC)
+
+Scored with the same scorer, at most 1,280 new tokens, thinking off; plain decoding (the setting fixed in advance) and, added before the run, a repetition penalty of 1.1 on both. The first launch failed on a missing `absl` package before any answer was scored; the rerun added the package and changed nothing else. Ground prompts differ by language, so groups are the mean over languages and intervals resample prompts within each language (`eval/ground_table.py`, `results/ground.md`).
+
+| Decoding | Script | Base | Adapter | Difference |
+|---|---|---|---|---|
+| plain | native, 14 | 61.2 | 53.3 | -7.9 [-9.4, -6.4] |
+| plain | Roman, 14 | 26.8 | 35.6 | +8.9 [7.5, 10.2] |
+| penalty 1.1 | native, 14 | 58.0 | 44.1 | -13.9 [-15.3, -12.5] |
+| penalty 1.1 | Roman, 14 | 19.3 | 22.1 | +2.8 [1.8, 4.0] |
+
+The expectation was "above the base, by less than on the translated splits". Native script: **failed**, the adapter is below the base (13 of 14 languages fall with plain decoding, all 14 with the penalty). Roman script: **held** with plain decoding (+8.9 against +9.1 on the translated Roman splits). Read after the scores, not a prediction: half the ground prompts carry one rule, "start paragraph N with the word X"; there the adapter keeps 62.1% against 73.3% for the base, and it opens with the word followed by a colon in 556 of 2,647 answers against 302 for the base, which the checker reads as a different word. None of the 2,058 training answers with that rule open that way. No setting was changed after these scores were seen.
+

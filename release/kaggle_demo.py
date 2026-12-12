@@ -1,6 +1,7 @@
-"""The rule survives the language: Qwen3.5-4B plus a 42 MB LoRA adapter keeps the rules in a prompt more often in 14 Indian
-languages: with a repetition penalty of 1.1 on both, 52.65% to 62.11% of IndicIFEval prompts with every rule kept and no
-looping, +9.5 points (95% interval 7.4 to 11.6; +10.5 on the benchmark's own count). For developers whose code reads a
+"""The rule survives the language: Qwen3.5-4B plus a 42 MB LoRA adapter keeps the rules more often in prompts translated
+from English into 14 Indian languages: with a repetition penalty of 1.1 on both, 52.65% to 62.11% of IndicIFEval prompts
+with every rule kept and no looping, +9.5 points (95% interval 7.4 to 11.6; +10.5 on the benchmark's own count). On
+prompts written natively in those languages it does worse: -7.9 points (-13.9 with the penalty). For developers whose code reads a
 small model's Indian-language answers.
 
 Two real prompts and the stored answers, repetition penalty 1.1 (full numbers and method: the model card):

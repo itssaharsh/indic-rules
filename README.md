@@ -1,6 +1,6 @@
 # The rule survives the language
 
-**This 42 MB add-on (a LoRA adapter) makes the open model Qwen3.5-4B keep the rules in a prompt in 14 Indian languages: with a repetition penalty of 1.1 on both, 62.11% of prompts with every rule kept and no looping, against 52.65% for the base model, +9.5 points (95% interval 7.4 to 11.6).** On the benchmark's own count: +10.5.
+**This 42 MB add-on (a LoRA adapter) makes the open model Qwen3.5-4B keep the rules in prompts translated from English into 14 Indian languages: with a repetition penalty of 1.1 on both, 62.11% of prompts with every rule kept and no looping, against 52.65% for the base model, +9.5 points (95% interval 7.4 to 11.6).** On the benchmark's own count: +10.5. On prompts written natively in those languages it does worse: -7.9 points [-9.4, -6.4], and -13.9 with the penalty (see Limits).
 
 **For** a developer who runs a small model on their own hardware and whose code reads its Indian-language answers: a helpline bot that must reply in the customer's language (kept 32% of the time before, 74% after), a reply that must carry no commas (58% to 84%). A broken rule is a broken product.
 
@@ -20,7 +20,7 @@
 >
 > **With the adapter:** বনসমূহে ঘুরে বেড়ায়<br>ধাঁধার মতো অদৃশ্য হয়ে যায়<br>চোখে পড়ে না শিকার *Both rules kept.*
 
-**What was built.** 33,066 prompts with rules and answers, 87% in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and checked by code, rule by rule; and the adapter trained on them. Six languages never in the training set gain almost as much as the eight that were. Built by one person for the Adaptive Intelligence Challenge.
+**What was built.** 33,066 prompts with rules and answers, 87% in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and checked by code, rule by rule; and the adapter trained on them. Built by one person for the Adaptive Intelligence Challenge.
 
 ![Base against adapter, one row per language](figures/per-language.png)
 
@@ -56,12 +56,17 @@ Prompts where every rule was kept, %, on the benchmark's own count. Greedy decod
 | IndicIFEval, the same 14 in Roman script (never in the training set) | 14 x 490 | 33.6 | 42.7 | +9.1 [7.4, 10.6] |
 | IndicIFEval, English | 490 | 88.2 | 84.5 | -3.7 [-6.5, -0.6] |
 | nvidia/IFEval-Hi, Hindi, run once after the adapter was fixed | 848 | 59.7 | 68.2 | +8.5 [5.4, 11.6] |
-| **With a repetition penalty of 1.1 on both (the recommended setting):** | | | | |
+| **With a repetition penalty of 1.1 on both (the headline setting):** | | | | |
 | IndicIFEval, 14 Indian languages, native script | 14 x 490 | 55.9 | 66.4 | +10.5 [8.3, 12.6] |
 | the same, stricter count (looping answers fail) | 14 x 490 | 52.7 | **62.1** | **+9.5 [7.4, 11.6]** |
 | IndicIFEval, Roman script | 14 x 490 | 31.7 | 41.8 | +10.1 [8.8, 11.5] |
 | IndicIFEval, English | 490 | 85.9 | 80.2 | -5.7 [-9.2, -2.4] |
 | nvidia/IFEval-Hi, stricter count (T4 GPU, float16) | 848 | 57.9 | 68.2 | +10.3 [7.2, 13.4] |
+| **IndicIFEval-ground: prompts written natively in each language, run once ([results/ground.md](results/ground.md)):** | | | | |
+| native script, plain | 14 languages, 5,164 | 61.2 | 53.3 | **-7.9 [-9.4, -6.4]** |
+| native script, penalty 1.1 | 14 languages, 5,164 | 58.0 | 44.1 | **-13.9 [-15.3, -12.5]** |
+| Roman script, plain | 14 languages, 5,164 | 26.8 | 35.6 | +8.9 [7.5, 10.2] |
+| Roman script, penalty 1.1 | 14 languages, 5,164 | 19.3 | 22.1 | +2.8 [1.8, 4.0] |
 
 Every one of the 14 native-script languages improves, from +1.8 (Urdu) to +16.9 (Punjabi). English gets worse; see Limits.
 
@@ -104,7 +109,8 @@ All on the same base model, recipe and test prompts. The first four rows use the
 
 ## What transfers and what does not
 
-- **Languages: yes.** Six languages the adapter never saw gain +10.0, almost as much as the eight it trained on (+11.1). Sanskrit goes from 36.9 to 51.6.
+- **Languages: yes, on translated prompts.** Six languages the adapter never saw gain +10.0, almost as much as the eight it trained on (+11.1). Sanskrit goes from 36.9 to 51.6.
+- **Prompts written natively: no.** On IndicIFEval-ground the adapter is below the base in native script (-7.9) and above it in Roman script (+8.9); see Limits.
 - **Script: yes.** Two of the 33,066 training rows are in Roman script; Roman-script prompts gain +9.1.
 - **Rule types: no.** Four rule types were kept out of training. On those the adapter is level with the base (68.4 to 69.4 of single rules kept, inside the noise). An early pilot with only 12 rule types made the untrained ones fall by 6 points; widening to 20 removed the fall. A team that needs a new kind of rule should add rows for it.
 - **Where the gain comes from** (single rules kept, native script, base to adapter): answer in a named language 32 to 74, no commas 58 to 84, number of paragraphs 66 to 83, wrap in quotation marks 46 to 63, repeat the request 67 to 80. No gain: number of words 53 to 53, number of sentences 67 to 68. Worse: include given keywords 83 to 71.
@@ -154,7 +160,7 @@ out = model.generate(**ids, max_new_tokens=1280, do_sample=False, repetition_pen
 print(tok.decode(out[0, ids.input_ids.shape[1]:], skip_special_tokens=True))
 ```
 
-The adapter was trained and tested with thinking off and no system prompt; use a repetition penalty of 1.1 (the headline setting; without it the adapter loops more, see Result). A [Kaggle notebook](https://www.kaggle.com/code/saharshtibrewala/indic-rules-adapter-demo) runs this on a free GPU against the base model on 56 benchmark prompts, four from each of the 14 languages, and prints the checker's verdicts (the logged run printed 25 of 56 for the base and 35 with the adapter; a sample this small moves between runs). Tested with transformers 5.27.0, peft 0.22.0 and torch 2.11.0.
+The adapter was trained and tested with thinking off and no system prompt; use a repetition penalty of 1.1 (the headline setting; without it the adapter loops more, see Result; on natively written prompts it widens the loss, see Limits). A [Kaggle notebook](https://www.kaggle.com/code/saharshtibrewala/indic-rules-adapter-demo) runs this on a free GPU against the base model on 56 benchmark prompts, four from each of the 14 languages, and prints the checker's verdicts (the logged run printed 25 of 56 for the base and 35 with the adapter; a sample this small moves between runs). Tested with transformers 5.27.0, peft 0.22.0 and torch 2.11.0.
 
 ## Reproduce
 
@@ -186,6 +192,7 @@ The scoring script pins its packages to those of 7 Dec 2026 (vLLM 0.34.0) and ta
 
 ## Limits
 
+- **Prompts written natively in Indian languages get worse.** IndicIFEval's other half, prompts written in each language from native text (posts, poems, stories, news articles, essays and more), was kept unscored until the adapter was fixed and then run once. In native script the adapter is below the base: -7.9 [-9.4, -6.4], and -13.9 [-15.3, -12.5] with the repetition penalty; 13 of 14 languages fall (all 14 with the penalty). Roman script still gains (+8.9 plain, +2.8 with the penalty). We had written down beforehand that it would gain on this set by less than on the translated one; in native script that failed. Half of these prompts carry one rule, "start paragraph N with the word X", and most of the loss is there (73.3% kept by the base, 62.1% by the adapter): the adapter more often writes the word as a label with a colon ("आसानी: …"; 556 of 2,647 answers against 302 for the base), which the checker reads as a different word. None of the 2,058 training answers with that rule open that way, so where the habit comes from is not known. The training prompts were translated from English tasks, like the translated test set and unlike this one.
 - **English gets worse: -3.7 points [-6.5, -0.6].** We looked for one cause and did not find one: it is not the English rows (an adapter trained without them loses as much), not the rule sentences, not the strength of the update, not answers in the wrong script. The base is near its ceiling in English and this adapter loses 35 passing prompts and gains 17, of 490. Keep the base model for English.
 - **It is still wrong a third of the time** in native script and more than half the time in Roman script.
 - **Long answers loop, and the adapter makes that more frequent.** A quarter of all answers run to the 1,280-token limit (3,593 of 14,210; base about 3,730, re-tokenised, as that run stored no cut flag), most of them repeating themselves; in native script a cut answer passes 42% of the time, a finished one 74%. By the loop test above, 23.6% of the adapter's native-script answers loop against 18.4% of the base's, most often under rules that ask for a number of sentences or words. With looping answers counted as failures the gain is +6.7, not +10.6. Decoding here is greedy with no repetition penalty, as the benchmark sets it. With a repetition penalty of 1.1 on base and adapter alike, the extra looping almost disappears (native script 10.5% against 9.4% for the base) and the stricter-count gain is +9.5 [7.4, 11.6] ([results/penalty.md](results/penalty.md)); that is the headline setting.
