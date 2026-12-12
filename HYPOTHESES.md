@@ -113,7 +113,7 @@ Expectation, written before the run: the adapter is above the base on both sets,
 
 The expectation was "above the base, by less than on the translated splits". Above the base: yes. By less: no for Hindi, where the translated split gained 4.3 and this set gains 8.5; against the 14-language average (+10.6) it is less.
 
-## The six hypotheses, marked for the final adapter (translated splits; the base rerun under the package pin is still owed and may move each number by a few tenths)
+## The six hypotheses, marked for the final adapter (translated splits; the base rerun under the package pin, 11 Dec on an A10G, gives English 88.2, native 55.3 and Roman 33.5 against the stored 88.2, 55.3 and 33.6, so no number below moves by more than 0.1)
 
 1. At least +10 on the native-script average: **held at the point value**, +10.6 [8.6, 12.7]; the interval reaches below 10.
 2. Beats an adapter trained on no-rule rows by at least 5: **held** at first-slice scale, 62.4 against 50.9.
