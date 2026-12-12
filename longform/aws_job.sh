@@ -1,7 +1,7 @@
 # Start-up script body for one AWS g5 machine (one A10G): train adapter version 4, then score it. The machine holds no
 # token or role: the lines above this body (written by longform/aws_urls.py, not kept in git) are two-day signed links
-# to the inputs and outputs in a private bucket. Hard stop after 21 hours whatever happens.
-shutdown -h +1260
+# to the inputs and outputs in a private bucket. Hard stop after 26 hours whatever happens.
+shutdown -h +1560
 export HOME=/root DEBIAN_FRONTEND=noninteractive
 LOG=/var/log/adaption-v4.log
 exec > >(tee -a $LOG > /dev/console) 2>&1
@@ -10,8 +10,14 @@ up(){ curl -s -f -X PUT --upload-file "$1" "$2" && say "uploaded $1" || say "UPL
 say start; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 curl -LsSf https://astral.sh/uv/install.sh | sh; export PATH=/root/.local/bin:$PATH
 mkdir -p /opt/e && cd /opt/e
-curl -sf -o plain_lora.py "$GET_TRAINER"; curl -sf -o train_aws.py "$GET_WRAPPER"; curl -sf -o score.py "$GET_SCORE"; curl -sf -o train.jsonl "$GET_ROWS"
-ls -la; sha256sum plain_lora.py score.py train.jsonl
+curl -sf -o plain_lora.py "$GET_TRAINER"; curl -sf -o train_aws.py "$GET_WRAPPER"; curl -sf -o score.py "$GET_SCORE"
+# the machine may start before the training file is ready: install and download the model meanwhile, then wait for it
+uv sync --script train_aws.py > /opt/e/sync.log 2>&1; say "train env exit=$?"
+uv run --with huggingface_hub python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3.5-4B')" > /opt/e/model.log 2>&1; say "model download exit=$?"
+up $LOG "$PUT_LOG"
+for i in $(seq 1 72); do curl -sf -o train.jsonl "$GET_ROWS" && break; rm -f train.jsonl; sleep 300; done   # up to 6 h
+[ -s train.jsonl ] || { say "NO TRAINING FILE"; up $LOG "$PUT_LOG"; shutdown -h now; exit 1; }
+ls -la; sha256sum plain_lora.py score.py train.jsonl; wc -l train.jsonl
 
 say "train begin"
 uv run train_aws.py plain_lora.py train.jsonl > /opt/e/train.log 2>&1; code=$?
