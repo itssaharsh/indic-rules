@@ -1,4 +1,4 @@
-# Start-up script body for one AWS g5 machine (one A10G): train adapter version 4, then score it. The machine holds no
+# Start-up script body for the training machine (one GPU with bf16: A10G or L40S): train adapter version 4, then score it on an A10G. The machine holds no
 # token or role: the lines above this body (written by longform/aws_urls.py, not kept in git) are two-day signed links
 # to the inputs and outputs in a private bucket. Hard stop after 26 hours whatever happens.
 shutdown -h +1560
@@ -36,8 +36,14 @@ run(){ # name put-url env...
   up $LOG "$PUT_LOG"
 }
 A="ADAPTER=/opt/e/adapter LABEL=v4-plainlora"
-run v4-ground "$PUT_GROUND" CONFIG=indicifeval-ground "ARMS=plain penalty" $A   # decision rule 1
-run v4-trans "$PUT_TRANS" "ARMS=penalty plain" $A                              # decision rules 2 and 3
-run v4-ifevalhi "$PUT_HI" CONFIG=ifeval-hi "ARMS=plain penalty" $A
-run base-ifevalhi-penalty "$PUT_HIBASE" CONFIG=ifeval-hi ARMS=penalty           # the base on the same GPU
+# Scores only on an A10G, the GPU of every published number; each stage is claimed first, so any number of scoring
+# machines (longform/aws_job_b.sh) split the work without repeating it.
+claimed(){ curl -sf -r 0-0 -o /dev/null "$1"; }
+claim(){ echo x > /opt/e/c && up /opt/e/c "$1"; }
+if nvidia-smi --query-gpu=name --format=csv,noheader | grep -q A10G; then
+  claimed "$GET_CLAIMG" || { claim "$PUT_CLAIMG"; run v4-ground "$PUT_GROUND" CONFIG=indicifeval-ground "ARMS=plain penalty" $A; }  # rule 1
+  claimed "$GET_CLAIMT" || { claim "$PUT_CLAIMT"; run v4-trans "$PUT_TRANS" "ARMS=penalty plain" $A; }                          # rules 2, 3
+  claimed "$GET_CLAIMH" || { claim "$PUT_CLAIMH"; run v4-ifevalhi "$PUT_HI" CONFIG=ifeval-hi "ARMS=plain penalty" $A
+                             run base-ifevalhi-penalty "$PUT_HIBASE" CONFIG=ifeval-hi ARMS=penalty; }
+else say "trained on $(nvidia-smi --query-gpu=name --format=csv,noheader): scoring left to A10G machines"; fi
 say ALL-DONE; up $LOG "$PUT_LOG"; shutdown -h now
