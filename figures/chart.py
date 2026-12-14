@@ -1,11 +1,12 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["matplotlib"]
+# dependencies = ["matplotlib", "numpy"]
 # ///
-"""Draw figures/per-language.png from the output of eval/table.py: base against adapter, one row per language.
-    uv run figures/chart.py results/translated-splits.md plain+v32-plainlora
+"""Draw figures/per-language.png in the headline setting (repetition penalty 1.1 on both, looping answers fail) from the
+stored answers, one row per language, and print the same numbers as a table.
+    uv run figures/chart.py <base penalty jsonl> <adapter penalty jsonl> > results/penalty-per-language.md
 """
-import sys
+import importlib.util, os, sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -17,19 +18,21 @@ UNSEEN = "as kn mr ne or sa".split()
 BASE, ADAPTER, INK, MUTED = "#9cc3f0", "#1a5fb4", "#191919", "#666666"
 
 
-def per_split(path, model, arm):
-    """split -> pass rate, from the 'Per split' table."""
-    lines = open(path, encoding="utf-8").read().split("Per split, prompt-level loose accuracy:")[1].split("\n\n")[0].splitlines()
-    cells = lambda line: [c.strip() for c in line.strip().strip("|").split("|")]
-    head = cells(lines[1])
-    row = next(cells(l) for l in lines[3:] if cells(l)[:2] == [model, arm])
-    exact = lambda v: round(float(v) * 4.9) / 4.9  # the table is rounded; every split has 490 prompts, so this gives back the exact rate
-    return {s: exact(v) for s, v in zip(head[2:], row[2:]) if v != "-"}
+def per_split(path):
+    """split -> % of prompts with every rule kept and no looping, by eval/repetition.py's own loop test."""
+    os.environ.setdefault("REPO", "-"); os.environ.setdefault("ARM", "-")  # repetition.py reads these at import; unused here
+    spec = importlib.util.spec_from_file_location("rep", os.path.join(os.path.dirname(__file__), "../eval/repetition.py"))
+    rep = importlib.util.module_from_spec(spec); spec.loader.exec_module(rep)
+    return {s: 100 * sum(v[2] for v in d.values()) / len(d) for s, d in rep.load(path).items()}
 
 
 if __name__ == "__main__":
-    path, arm = sys.argv[1], sys.argv[2]
-    base, new = per_split(path, "Qwen3.5-4B", "plain"), per_split(path, "Qwen3.5-4B", arm)
+    base, new = per_split(sys.argv[1]), per_split(sys.argv[2])
+    print("Every rule kept and no looping, % of 490 prompts per language, repetition penalty 1.1 on both (the chart's numbers).\n\n| language | base | adapter | difference |\n|---|---|---|---|")
+    for l in ["en"] + TRAINED + UNSEEN:
+        print(f"| {NAMES[l]} | {base[l]:.1f} | {new[l]:.1f} | {new[l] - base[l]:+.1f} |")
+    native = lambda d: sum(d[l] for l in TRAINED + UNSEEN) / 14
+    print(f"| 14 Indian languages | {native(base):.2f} | {native(new):.2f} | {native(new) - native(base):+.1f} |")
     by_gain = lambda langs: sorted(langs, key=lambda l: new[l] - base[l], reverse=True)
     rows = ["en", None] + by_gain(TRAINED) + [None] + by_gain(UNSEEN)  # None: a gap between groups
     fig, ax = plt.subplots(figsize=(8, 6.4), dpi=200)
@@ -53,7 +56,7 @@ if __name__ == "__main__":
     ax.set_yticks([t[0] for t in ticks], [t[1] for t in ticks], fontsize=10, color=INK)
     ax.set_xlim(30, 100)
     ax.set_ylim(-0.7, top + 1.1)
-    ax.set_xlabel("prompts where every rule was kept, % (490 prompts per language)", fontsize=9.5, color=MUTED)
+    ax.set_xlabel("prompts with every rule kept and no looping, % (490 per language, repetition penalty 1.1)", fontsize=9.5, color=MUTED)
     ax.grid(axis="x", color="#e6e6e6", lw=0.8, zorder=0)
     ax.tick_params(axis="both", length=0, labelcolor=MUTED)
     ax.tick_params(axis="y", labelcolor=INK)
@@ -62,4 +65,3 @@ if __name__ == "__main__":
     fig.suptitle("Qwen3.5-4B on IndicIFEval (translated prompts), before and after the adapter", x=0.02, ha="left", fontsize=11.5, color=INK)
     fig.tight_layout(rect=(0, 0, 0.86, 0.97))
     fig.savefig("figures/per-language.png", facecolor="white")
-    print("wrote figures/per-language.png")

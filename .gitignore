@@ -49,3 +49,6 @@ storage_state*.json
 
 # integrity guard log, stays on this machine
 /.donotsabotage/
+
+# the blind read stays out of the public repository until it is filled
+/qa/read3-*.csv

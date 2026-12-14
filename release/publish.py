@@ -2,7 +2,7 @@
 # requires-python = ">=3.10,<3.13"
 # dependencies = ["huggingface_hub"]
 # ///
-"""Push the cards, the figures and the adapter files to the four Hugging Face repositories of the release.
+"""Push the cards, the figures and the adapter files to the six Hugging Face repositories of the release.
 
 The model card is README.md with a metadata header; links into this repository are made absolute. Everything stays
 private until the script is run with PUBLIC=1. Run from the repository root.
@@ -15,6 +15,7 @@ from huggingface_hub import HfApi
 
 MODEL, DATA, OUTPUTS = "itssaharsh/Qwen3.5-4B-indic-rules-lora", "itssaharsh/indic-rules-verified", "itssaharsh/indic-rules-eval-outputs"
 COMPANION = "itssaharsh/Qwen3-4B-Base-indic-rules-autoscientist-lora"
+COMPANION_2B, PROBE = "itssaharsh/indic-rules-v32-as-qwen35-2b", "itssaharsh/indic-rules-v3a-as-lr2e-4-ep5"
 CODE = "https://github.com/itssaharsh/indic-rules"
 HEADER = """---
 license: apache-2.0
@@ -77,6 +78,46 @@ Load it with `peft.PeftModel.from_pretrained(model, "{COMPANION}")` on `Qwen/Qwe
 Every answer behind the table: [{OUTPUTS}](https://huggingface.co/datasets/{OUTPUTS}), files `Qwen3-4B-Base__*.jsonl`. Licence: Apache-2.0, as the base model.
 """
 
+AS_HEADER = f"""---
+license: apache-2.0
+base_model: %s
+library_name: peft
+pipeline_tag: text-generation
+language: [bn, gu, hi, ml, pa, ta, te, ur, en]
+datasets: [{DATA}]
+tags: [lora, autoscientist, adaption, instruction-following, indic]
+---
+
+"""
+
+COMPANION_2B_CARD = AS_HEADER % "Qwen/Qwen3.5-2B" + f"""# Qwen3.5-2B Indic rules: an adapter AutoScientist trained (companion)
+
+A companion to [{MODEL}](https://huggingface.co/{MODEL}), which is the model to use. [Adaption's AutoScientist](https://adaptionlabs.ai)
+returned this LoRA adapter when given the first 33,066 code-verified rows of [{DATA}](https://huggingface.co/datasets/{DATA}) and
+Qwen3.5-2B (run `b3915203-8ddb-4b45-a9aa-2192e447acf5`, 3 epochs, its data augmentation switched off, win rate 0.70 as it reported). It is released unchanged.
+
+Scored on the public `Qwen/Qwen3.5-2B` weights with IndicIFEval (greedy, at most 1,280 new tokens; prompts with every rule kept, %; 95% paired intervals):
+
+| Splits | Untuned Qwen3.5-2B | With this adapter | Difference |
+|---|---|---|---|
+| 14 Indian languages, native script | 33.6 | 41.3 | +7.6 [5.1, 10.1] |
+| the same 14 in Roman script | 25.3 | 40.2 | +14.9 [12.7, 17.1] |
+| English | 71.6 | 73.3 | +1.6 [-2.5, 5.9] |
+
+**It loops more:** 62.4% of its native-script answers repeat themselves against 44.4% for the untuned model. With looping answers counted as failures the
+native-script gain is gone (-0.3 [-2.4, 1.6]) and English falls (-6.3 [-11.0, -1.8]); Roman script keeps +9.5. Full table: [results/autoscientist-2b.md]({CODE}/blob/main/results/autoscientist-2b.md).
+
+Load it with `peft.PeftModel.from_pretrained(model, "{COMPANION_2B}")` on `Qwen/Qwen3.5-2B`. Licence: Apache-2.0, as the base model.
+"""
+
+PROBE_CARD = AS_HEADER % "Qwen/Qwen3.5-4B" + f"""# Probe adapter for a platform finding: not a model to use
+
+The LoRA adapter [Adaption's AutoScientist](https://adaptionlabs.ai) returned for Qwen3.5-4B in run `3b2480e5-aa29-485a-ab1c-4d2859188994`, released unchanged so that
+one measurement can be repeated: on the same 120 training rows it lowers the answer loss under transformers 5.13.0 (1.73 to 0.75) and raises it under 5.27.0 (1.01 to 1.43).
+Rows: `autoscientist-probe/probe-rows-120.jsonl` in [{OUTPUTS}](https://huggingface.co/datasets/{OUTPUTS}). Method and logs:
+[results/autoscientist-probe.md]({CODE}/blob/main/results/autoscientist-probe.md). The model to use is [{MODEL}](https://huggingface.co/{MODEL}).
+"""
+
 card = open("README.md", encoding="utf-8").read()
 card = re.sub(r"\]\((?!https?://|figures/)([^)]+)\)", lambda m: f"]({CODE}/blob/main/{m.group(1)})", card)  # figures travel with the card
 data_card = open("release/dataset_card.md", encoding="utf-8").read().replace("MODEL_LINK", f"[{MODEL}](https://huggingface.co/{MODEL})").replace("REPO_LINK", f"[here]({CODE})")
@@ -92,6 +133,8 @@ api.upload_folder(folder_path="figures", path_in_repo="figures", repo_id=MODEL, 
 api.upload_file(path_or_fileobj=data_card.encode(), path_in_repo="README.md", repo_id=DATA, repo_type="dataset")
 api.upload_file(path_or_fileobj=OUTPUTS_CARD.encode(), path_in_repo="README.md", repo_id=OUTPUTS, repo_type="dataset")
 api.upload_file(path_or_fileobj=COMPANION_CARD.encode(), path_in_repo="README.md", repo_id=COMPANION)  # the adapter files are already there
+api.upload_file(path_or_fileobj=COMPANION_2B_CARD.encode(), path_in_repo="README.md", repo_id=COMPANION_2B)
+api.upload_file(path_or_fileobj=PROBE_CARD.encode(), path_in_repo="README.md", repo_id=PROBE)
 if os.environ.get("KAGGLE_DIR"):  # Kaggle shows no files beside the card, so its figures point at the code repository
     meta = {"ownerSlug": "saharshtibrewala", "slug": "qwen35-4b-indic-rules-lora", "title": "Qwen3.5-4B Indic rules (LoRA)",
             "subtitle": "Keeps rules in prompts translated into 14 Indian languages: +9.2 points over Qwen3.5-4B",
@@ -99,6 +142,6 @@ if os.environ.get("KAGGLE_DIR"):  # Kaggle shows no files beside the card, so it
             "description": card.replace("](figures/", f"]({CODE.replace('github.com', 'raw.githubusercontent.com')}/main/figures/")}
     json.dump(meta, open(os.path.join(os.environ["KAGGLE_DIR"], "model-metadata.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 if os.environ.get("PUBLIC") == "1":
-    for repo, kind in ((MODEL, "model"), (COMPANION, "model"), (DATA, "dataset"), (OUTPUTS, "dataset")):
+    for repo, kind in ((MODEL, "model"), (COMPANION, "model"), (COMPANION_2B, "model"), (PROBE, "model"), (DATA, "dataset"), (OUTPUTS, "dataset")):
         api.update_repo_settings(repo, private=False, repo_type=kind)
 print("PUBLISHED", "public" if os.environ.get("PUBLIC") == "1" else "private", MODEL, DATA, OUTPUTS)

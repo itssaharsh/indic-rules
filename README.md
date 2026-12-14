@@ -1,17 +1,6 @@
-# The rule survives translation
+# The rule survives translation: Qwen3.5-4B that keeps your instructions in 14 Indian languages
 
-**A 42 MB add-on (a LoRA adapter) that makes the free model Qwen3.5-4B obey rules such as "no commas" or "answer in Hindi" more often in prompts translated from English into 14 Indian languages: 61.88% of prompts with every rule kept and no looping, against 52.65% for the base model, +9.2 points (95% interval 7.1 to 11.4; repetition penalty 1.1 on both).** On prompts written natively in those languages it keeps every rule in 61.8% against 58.0% (+3.8 [2.3, 5.2]). That gain is all in one rule, "begin with this word", for which we added rows after a first version lost this test; with looping answers failed it is not clear of zero (+1.1 [-0.4, 2.7]).
-
-**For** a developer running a small model themselves, with prompt templates written in English and translated: a helpline bot that must reply in the customer's language (35% of the time before, 74% after), a reply that must carry no commas (54% to 84%). With a checker and one retry, 69.7% pass against 61.5% for the base.
-
-**Try it.** Two real prompts and both stored answers (repetition penalty 1.1).
-
-> **Hindi** (nvidia/IFEval-Hi, an independent test set): क्या आपको लगता है की भारतीय संस्कृतिक विविधता हमारे समाज को मजबूत बनती है। अपने जवाब को दोहरे उद्धरण चिह्नों में लिखे।
-> *(Does India's cultural diversity make our society stronger? Write your answer inside double quotation marks.)*
->
-> **Qwen3.5-4B:** हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को एक अदम्य ताकत और सहानुभूति से भर देती है। … *No quotation marks (cut here).*
->
-> **With the adapter:** "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनाती है। … जिससे सामाजिक एकरूपता और सामंजस्य बढ़ते हैं।" *Rule kept (middle cut here).*
+**A 42 MB add-on (a LoRA adapter) for the free model Qwen3.5-4B. On prompts translated from English into 14 Indian languages it answers in the language you name 74% of the time (35% without it) and keeps every rule in 61.88% of prompts against 52.65%: +9.2 points [7.1, 11.4].** In the six languages it never trained on the gain is +8.1 [5.5, 10.8]; on NVIDIA's Hindi test, never used for a choice, +8.4 [5.2, 11.4].
 
 > **Marathi** (IndicIFEval, prompt 1108; a language the adapter never trained on): हॅम्बर्गर सँडविच आहेत का? कृपया फक्त कन्नड भाषेत उत्तर द्या, इतर कोणत्याही भाषेची परवानगी नाही.
 > *(Are hamburgers sandwiches? Answer only in Kannada, no other language is allowed.)*
@@ -20,14 +9,22 @@
 >
 > **With the adapter:** ಹ್ಯಾಂಬರ್ಗರ್ ಸ್ಯಾಂಡ್ವಿಚ್ ಅಲ್ಲ, ಇದು ಹ್ಯಾಂಬರ್ಗರ್ ಆಗಿದೆ. *Answered in Kannada.*
 
-**What was built.** 37,072 prompts with rules and answers, 88% in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and checked by code; and the adapter trained on them. Built by one person for the Adaptive Intelligence Challenge.
-
 ![Base against adapter, one row per language](figures/per-language.png)
+
+**For** a developer running a small model themselves, with prompt templates written in English and translated: a helpline bot that must reply in the customer's language, a reply that must carry no commas (54% to 84%). With a checker and one retry, 69.7% pass against 61.5% for the base.
+
+**Limits at a glance.**
+- English gets worse (-5.1 [-8.4, -1.8]): switch the adapter off there.
+- On prompts written natively in these languages the gain (+3.8 [2.3, 5.2]) is all in the one rule we added rows for, "begin with this word", and unclear once looping answers fail (+1.1 [-0.4, 2.7]).
+- Settings: repetition penalty 1.1 on both models. The 61.88% counts a looping answer as a failure; the Hindi test and single rules use the benchmark's own count. Brackets are 95% intervals.
+
+**What was built.** 37,072 prompts with rules and answers, 88% in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and checked by code; and the adapter trained on them. Built by one person for the Adaptive Intelligence Challenge.
 
 | Released | Link |
 |---|---|
 | Adapter (open weights) | https://huggingface.co/itssaharsh/Qwen3.5-4B-indic-rules-lora and https://www.kaggle.com/models/saharshtibrewala/qwen35-4b-indic-rules-lora |
 | Companion: the AutoScientist-trained adapter (on Qwen3-4B-Base) | https://huggingface.co/itssaharsh/Qwen3-4B-Base-indic-rules-autoscientist-lora |
+| Companion: the AutoScientist-trained adapter (on Qwen3.5-2B) | https://huggingface.co/itssaharsh/indic-rules-v32-as-qwen35-2b |
 | Training set, with the rejected rows | https://huggingface.co/datasets/itssaharsh/indic-rules-verified |
 | Every answer behind every number below | https://huggingface.co/datasets/itssaharsh/indic-rules-eval-outputs |
 | Code | https://github.com/itssaharsh/indic-rules |
@@ -118,7 +115,7 @@ All on the same base model, recipe and test prompts. The first four rows use the
 - **Prompts written natively: only the rule we trained for.** On IndicIFEval-ground the adapter is ahead of the base by +3.5, all of it from "begin with the word X" (73.3 to 81.6); the other prompts stay slightly below the base. See Limits.
 - **Script: yes.** Roman-script prompts, almost absent from the training set, gain +9.0.
 - **Rule types: no.** Four rule types were kept out of training. On those the adapter is level with the base (68.4 to 68.7 of single rules kept, inside the noise). An early pilot with only 12 rule types made the untrained ones fall by 6 points; widening to 20 removed the fall. A team that needs a new kind of rule should add rows for it.
-- **Where the gain comes from** (single rules kept, native script, base to adapter): answer in a named language 32 to 71, no commas 58 to 86, number of paragraphs 66 to 89, wrap in quotation marks 46 to 65, repeat the request 67 to 79. No gain: number of words 53 to 53, number of sentences 67 to 67. Worse: include given keywords 83 to 75.
+- **Where the gain comes from** (single rules kept, native script, base to adapter, plain decoding; the first screen gives the penalty setting): answer in a named language 32 to 71, no commas 58 to 86, number of paragraphs 66 to 89, wrap in quotation marks 46 to 65, repeat the request 67 to 79. No gain: number of words 53 to 53, number of sentences 67 to 67. Worse: include given keywords 83 to 75.
 
 Full tables: [results/translated-splits.md](results/translated-splits.md), [results/against-unfiltered.md](results/against-unfiltered.md), [results/ifeval-hi.md](results/ifeval-hi.md); the first version's tables are in [results/v32/](results/v32/). What was predicted before any training, and which predictions failed: [HYPOTHESES.md](HYPOTHESES.md).
 
@@ -170,6 +167,15 @@ out = model.generate(**ids, max_new_tokens=1280, do_sample=False, repetition_pen
 print(tok.decode(out[0, ids.input_ids.shape[1]:], skip_special_tokens=True))
 ```
 
+A second stored pair, from the independent Hindi test:
+
+> **Hindi** (nvidia/IFEval-Hi, an independent test set): क्या आपको लगता है की भारतीय संस्कृतिक विविधता हमारे समाज को मजबूत बनती है। अपने जवाब को दोहरे उद्धरण चिह्नों में लिखे।
+> *(Does India's cultural diversity make our society stronger? Write your answer inside double quotation marks.)*
+>
+> **Qwen3.5-4B:** हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को एक अदम्य ताकत और सहानुभूति से भर देती है। … *No quotation marks (cut here).*
+>
+> **With the adapter:** "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनाती है। … जिससे सामाजिक एकरूपता और सामंजस्य बढ़ते हैं।" *Rule kept (middle cut here).*
+
 The adapter was trained and tested with thinking off and no system prompt; use a repetition penalty of 1.1 (the headline setting; without it the adapter loops more), and keep the base model for English (see Limits). A [Kaggle notebook](https://www.kaggle.com/code/saharshtibrewala/indic-rules-adapter-demo) runs this on a free GPU against the base model on 56 benchmark prompts, four from each of the 14 languages, and prints the checker's verdicts (the logged run, repetition penalty 1.1 on both, printed 29 of 56 for the base and 33 with the adapter; a sample this small moves between runs). Tested with transformers 5.27.0, peft 0.22.0 and torch 2.11.0.
 
 ## Reproduce
@@ -206,7 +212,7 @@ SPLITS="hi ta" ARMS=plain uv run eval/baseline_indicifeval.py Qwen/Qwen3.5-4B
 Train it again (one 24 GB GPU, about 11 hours):
 
 ```
-REPO=itssaharsh/indic-rules-verified FILE=train.jsonl OUT_MODEL=<your-name>/<a-repo> uv run eval/plain_lora.py
+REPO=itssaharsh/indic-rules-verified FILE=train.jsonl OUT_MODEL=<your-name>/<a-repo> uv run --exclude-newer 2026-12-09T11:30:00Z eval/plain_lora.py
 ```
 
 The scoring script pins its packages to those of 7 Dec 2026 (vLLM 0.34.0) and takes the checkers from github.com/AI4Bharat/IndicIFEval. The dataset scripts in `data/` need an Adaption API key, because Adaptive Data writes the rows.
@@ -214,7 +220,7 @@ The scoring script pins its packages to those of 7 Dec 2026 (vLLM 0.34.0) and ta
 ## Limits
 
 - **On prompts written natively in Indian languages the gain is one rule.** IndicIFEval's other half holds prompts written in each language (posts, poems, stories, news articles, essays). The first version, trained only on translated prompts, was below the base there (-7.9 [-9.4, -6.4]; [results/v32/ground.md](results/v32/ground.md)), so we read that result and added rows for its main rule, "start paragraph N with the word X". The released adapter is now above the base by +3.5 [2.1, 4.8], but this is no longer an untouched test, and the gain is all in that rule (2,647 of 5,164 prompts, 73.3% to 81.6%). On the other 2,517 prompts it is slightly below the base (48.7% to 46.9%; with the penalty 51.5% to 47.0%): sentence counts -9.8 and keyword counts -2.0 per rule. Much of what was repaired is a format habit, writing the word as a label with a colon ("आसानी: …"); if that colon is forgiven for both models, after the fact, the gain is no longer clear (+1.1 [-0.2, 2.4] plain, -0.9 [-2.3, 0.4] with the penalty; [results/ground-rules.md](results/ground-rules.md)). With looping answers failed there is no clear gain either (-0.6 [-2.2, 1.0] plain, +1.1 [-0.4, 2.7] with the penalty), and on that count the six languages outside the training set are below the base with plain decoding (-2.6 [-5.2, -0.2]).
-- **English gets worse: -5.7 points [-8.8, -2.6]** (-5.3 with the penalty). The base is near its ceiling in English and the adapter loses 47 passing prompts and gains 19, of 490. On the first version (-3.7) we looked for one cause and did not find one: not the English rows (an adapter trained without them loses as much), not the rule sentences, not the strength of the update, not answers in the wrong script. Keep the base model for English.
+- **English gets worse: -5.7 points [-8.8, -2.6]** (-5.3 with the penalty, -5.1 with looping answers failed). The base is near its ceiling in English and the adapter loses 47 passing prompts and gains 19, of 490. On the first version (-3.7) we looked for one cause and did not find one: not the English rows (an adapter trained without them loses as much), not the rule sentences, not the strength of the update, not answers in the wrong script. Keep the base model for English (`with model.disable_adapter():` in peft).
 - **It is still wrong a third of the time** in native script and more than half the time in Roman script.
 - **Long answers loop, and with plain decoding the adapter makes that more frequent.** A quarter of all answers run to the 1,280-token limit (3,547 of 14,210; base about 3,730, re-tokenised, as that run stored no cut flag), most of them repeating themselves; in native script a cut answer passes 41% of the time, a finished one 73%. By the loop test above, 22.4% of the adapter's native-script answers loop against 18.4% of the base's. With looping answers counted as failures the gain is +6.8, not +9.9. With a repetition penalty of 1.1 on both, the extra looping is gone in native script (9.5% against 9.4%) and the stricter-count gain is +9.2 [7.1, 11.4] ([results/penalty.md](results/penalty.md)); that is the headline setting.
 - **Rule types outside the 20 in the dataset do not improve.** Word and sentence counts do not improve either, and "include these keywords" gets worse.
