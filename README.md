@@ -90,6 +90,8 @@ IFEval-Hi's own checker is offline (the repository its notes link to returns 404
 
 In English Qwen3-4B-Instruct-2507 keeps more rules than this adapter. Gemma 3 4B and Llama 3.2 3B were left out: their weights need an access request.
 
+For a rough scale only: the benchmark's paper ([arXiv 2602.22125](https://arxiv.org/abs/2602.22125), Table 1, the same count) reports 54.3 for Qwen3-4B, 60.1 for Gemma 3 4B, 62.7 for Qwen3-8B and 71.1 for Qwen3-14B over the 14 languages; plain decoding with this adapter gives 65.2. Those are the authors' runs on a 321-prompt subset and they do not state every setting, so this is not a ranking.
+
 ## Why it works: four controls
 
 All on the same base model, recipe and test prompts. The first four rows use the first 1,000 source prompts so that only one thing changes at a time.
