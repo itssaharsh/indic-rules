@@ -39,7 +39,7 @@ if __name__ == "__main__":
     print("indicifeval-ground, read after the scores (post hoc). Base Qwen3.5-4B against the adapter, the benchmark's own checkers "
           "re-run on the stored answers. Groups: mean over the 14 languages; 95% intervals from 2000 resamples of prompts within each language.")
     for arm in ("plain", "penalty"):
-        files = {"base": f"{folder}/Qwen3.5-4B__{arm}.jsonl", "adapter": f"{folder}/Qwen3.5-4B__{arm}+v32-plainlora.jsonl"}
+        files = {"base": f"{folder}/Qwen3.5-4B__{arm}.jsonl", "adapter": f"{folder}/Qwen3.5-4B__{arm}+{gt.LABEL}.jsonl"}
         rows = {who: [json.loads(l) for l in open(p, encoding="utf-8")] for who, p in files.items()}
         variants = {v: {} for v in ("as scored", "word: forgiven", "without first-word prompts")}
         by_type = collections.defaultdict(lambda: [0, 0, 0])  # rule -> [n, base kept, adapter kept], native script

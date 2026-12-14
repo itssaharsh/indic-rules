@@ -10,6 +10,7 @@ os.environ.setdefault("REPO", "-"); os.environ.setdefault("ARM", "-")  # repetit
 spec = importlib.util.spec_from_file_location("rep", os.path.join(os.path.dirname(__file__), "repetition.py"))
 rep = importlib.util.module_from_spec(spec); spec.loader.exec_module(rep)
 TRAINED, UNSEEN = "bn gu hi ml pa ta te ur".split(), "as kn mr ne or sa".split()
+LABEL = os.environ.get("OURS", "v4-plainlora")  # which adapter's files to read (the scorer uses LABEL for itself)
 MEASURES = ("answer loops", "every rule kept", "every rule kept and the answer does not loop")
 
 
@@ -38,10 +39,10 @@ if __name__ == "__main__":
     same = {s: {k: [k % 5 == 0, k % 2, k % 2 and k % 5] for k in range(40)} for l in TRAINED + UNSEEN for s in (l, l + "_roman")}
     assert table(same, same, np.random.default_rng(0), B=50)[0][1].endswith("+0.0 [+0.0, +0.0] |"), "an arm against itself must differ by nothing"
     bdir, adir = sys.argv[1], sys.argv[2]
-    print("indicifeval-ground, run once: Qwen3.5-4B against Qwen3.5-4B + v32-plainlora (A10G, greedy, at most 1,280 new tokens, thinking off). "
+    print(f"indicifeval-ground, run once: Qwen3.5-4B against Qwen3.5-4B + {LABEL} (A10G, greedy, at most 1,280 new tokens, thinking off). "
           "Ground prompts differ by language, so groups are the mean over languages, and 95% intervals come from 2000 resamples of prompts within each language.")
     for arm in ("plain", "penalty"):
-        b, a = rep.load(f"{bdir}/Qwen3.5-4B__{arm}.jsonl"), rep.load(f"{adir}/Qwen3.5-4B__{arm}+v32-plainlora.jsonl")
+        b, a = rep.load(f"{bdir}/Qwen3.5-4B__{arm}.jsonl"), rep.load(f"{adir}/Qwen3.5-4B__{arm}+{LABEL}.jsonl")
         rows, per_lang, keys = table(b, a, np.random.default_rng(0))
         print(f"\n### {arm} decoding" + (" (repetition penalty 1.1 on both)" if arm == "penalty" else "") + f", {sum(map(len, keys.values()))} prompts per script\n")
         print("| group | languages | measure, % of prompts | base | adapter | difference |\n|---|---|---|---|---|---|")

@@ -5,7 +5,7 @@ An answer passes when it keeps every rule and does not loop (the stricter count;
 One try = repetition penalty 1.1 (the card's headline setting). Two tries = a second answer with plain greedy decoding
 when the first fails; with greedy decoding both answers are fixed, so this is "either stored answer passes".
     python3 eval/retry_table.py <translated dir> <ground dir> > results/retry.md
-Each dir holds Qwen3.5-4B__{plain,penalty}.jsonl and Qwen3.5-4B__{plain,penalty}+v32-plainlora.jsonl.
+Each dir holds Qwen3.5-4B__{plain,penalty}.jsonl and Qwen3.5-4B__{plain,penalty}+<OURS>.jsonl (OURS: v4-plainlora unless set).
 """
 import importlib.util, os, sys
 import numpy as np
@@ -20,7 +20,7 @@ rep, gt = module("repetition"), module("ground_table")
 
 def tries(folder, who):
     """split -> key -> [one try passes, two tries pass, one try passes] in the [loop, kept, stricter] slots paired() reads."""
-    suffix = "" if who == "base" else "+v32-plainlora"
+    suffix = "" if who == "base" else f"+{gt.LABEL}"
     pen, plain = (rep.load(f"{folder}/Qwen3.5-4B__{a}{suffix}.jsonl") for a in ("penalty", "plain"))
     return {s: {k: [pen[s][k][2], pen[s][k][2] or plain[s][k][2], pen[s][k][2]] for k in pen[s] if k in plain.get(s, {})} for s in pen}
 
