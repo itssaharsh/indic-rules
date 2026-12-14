@@ -142,6 +142,8 @@ if os.environ.get("KAGGLE_DIR"):  # Kaggle shows no files beside the card, so it
             "description": card.replace("](figures/", f"]({CODE.replace('github.com', 'raw.githubusercontent.com')}/main/figures/")}
     json.dump(meta, open(os.path.join(os.environ["KAGGLE_DIR"], "model-metadata.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 if os.environ.get("PUBLIC") == "1":
-    for repo, kind in ((MODEL, "model"), (COMPANION, "model"), (COMPANION_2B, "model"), (PROBE, "model"), (DATA, "dataset"), (OUTPUTS, "dataset")):
+    # the AutoScientist adapters open only with Adaption's written yes on their licence (asked 14 Dec 2026)
+    autoscientist = ((COMPANION, "model"), (COMPANION_2B, "model"), (PROBE, "model")) if os.environ.get("AUTOSCIENTIST_LICENCE_OK") == "1" else ()
+    for repo, kind in ((MODEL, "model"), (DATA, "dataset"), (OUTPUTS, "dataset"), *autoscientist):
         api.update_repo_settings(repo, private=False, repo_type=kind)
 print("PUBLISHED", "public" if os.environ.get("PUBLIC") == "1" else "private", MODEL, DATA, OUTPUTS)
