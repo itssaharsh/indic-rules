@@ -105,7 +105,7 @@ The adapter is tested on all of these.
 
 ## A person read some of it
 
-The builder read 50 answers from the first pilot himself (25 Hindi, 25 Marathi; an earlier version of the rules, not these exact rows). Of 40 answers the check had passed, he agreed with the check on 38. Of 10 it had rejected, he judged 4 to be good answers: the filter throws away some good rows. 17 of 20 passing Hindi answers read naturally to him; only 8 of 20 Marathi ones did, which is why Marathi was removed and is tested as an unseen language.
+ChatGPT checked 50 answers from the first pilot (25 Hindi, 25 Marathi; an earlier version of the rules, not these exact rows); no person did. Of 40 answers the check had passed, it agreed with the check on 38. Of 10 the check had rejected, it judged 4 to be good answers: the filter throws away some good rows. It rated 17 of 20 passing Hindi answers as natural, but only 8 of 20 Marathi ones, which is why Marathi was removed and is tested as an unseen language.
 
 ## Limits
 

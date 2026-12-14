@@ -1,13 +1,13 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
-"""Score blind reading sheet 3 against its key.   uv run longform/score_read3.py <filled.csv> <key.csv>"""
+"""Score blind reading sheet 3 against its key.   uv run longform/score_read3.py qa/read3-filled.csv"""
 import csv, sys
 from collections import Counter
 from math import comb
 
 read = lambda p: {r["n"]: r for r in csv.DictReader(open(p, encoding="utf-8-sig"))}
-sheet, key = read(sys.argv[1]), read(sys.argv[2])
+sheet, key = read(sys.argv[1]), read(sys.argv[-1])
 assert sheet.keys() == key.keys() and len(sheet) == 20
 for col in ("better_hindi (A/B/same)", "follows_instruction_better (A/B/same)"):
     c = Counter("same" if v.lower() == "same" else "adapter" if v == key[n]["adapter_is"] else "base"

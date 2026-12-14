@@ -68,7 +68,7 @@ Per rule on native-script splits (instruction level): the 12 rule types of versi
 What changes because of this, decided before training anything on it:
 
 1. Version 3 keeps the 20 rule types and the 4 held-out rule types and widens the argument ranges, because version 2 wrote only small arguments (3 to 12 sentences, 60 to 300 words, exactly two keywords, a keyword at most 5 times): sentences 3 to 30, words 30 to 500, 1 to 3 keywords, 1 to 4 forbidden words, keyword frequency up to 8 and "at least" in 70% of cases, 1 to 8 bullets and placeholders, 1 to 6 highlights, the markers "P.S." and "P.P.S". I chose these after reading the argument ranges in the benchmark's English split, which are those of the public English IFEval; this is one more use of the translated test splits, and the two untouched sets named in amendment 1 stay untouched.
-2. Marathi rows: the builder read 50 pilot answers himself (`qa/read1-filled.csv`). Of the rows the checker passed, 17 of 20 Hindi and 8 of 20 Marathi answers read naturally. His call: keep Marathi rows only if they measurably help. The version 2 pilot adapter is therefore trained twice, with and without Marathi rows, and the full run starts without Marathi.
+2. Marathi rows: the builder read 50 pilot answers himself (`qa/read1-filled.csv`). [Correction, 14 Dec 2026: these 50 were checked with ChatGPT, not read by the builder.] Of the rows the checker passed, 17 of 20 Hindi and 8 of 20 Marathi answers read naturally. His call: keep Marathi rows only if they measurably help. The version 2 pilot adapter is therefore trained twice, with and without Marathi rows, and the full run starts without Marathi.
 
 ## Note, 8 Dec 2026 about 01:35 UTC, before any version 3 adapter was trained
 
@@ -186,3 +186,5 @@ The card said "a version difference". The two logs behind it (answer loss 1.73 u
 - Anything else is reported as "cause not found".
 
 Amendment, 14 Dec about 09:30 UTC, before either run started: no A10G has been free in Mumbai since 08:52 UTC, so both runs may also use an L4 (24 GB) or an L40S (48 GB), whichever machine comes first, both on the same one. Every comparison is between arms on that machine. All other rules stand, including that arms 1 and 2 must repeat the first logs to within 0.05. The GPU is named with the results.
+
+Status, 14 Dec about 10:55 UTC, when the entry was finished: neither the general-knowledge test nor the eight arms had started, because no GPU was free on AWS or Kaggle. No result is claimed for either; the card says that general knowledge is not measured and that the cause of the mismatch is not known.
