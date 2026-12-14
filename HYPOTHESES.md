@@ -165,7 +165,7 @@ Result, 14 Dec 2026 (trained 13 Dec 12:20 to 23:15 UTC, scored 23:15 to 05:40 UT
 Against the base on the natively written test, native script: +3.5 [2.1, 4.8] plain, +3.8 [2.3, 5.2] with the penalty; on the stricter count no clear difference (-0.6 [-2.2, 1.0] and +1.1 [-0.4, 2.7]). The six languages with no training rows, the cleaner check: +3.2 [1.0, 5.5] plain, +2.7 [0.3, 5.1] penalty; stricter -2.6 [-5.2, -0.2] and -1.7 [-4.3, 0.9]. Found after the score: the gain over the base is all in the first-word rule the new rows were written for (2,647 of 5,164 prompts, 73.3 to 81.6 plain, 64.0 to 75.8 penalty); on the other 2,517 prompts version 4 is below the base (48.7 to 46.9 plain, 51.5 to 47.0 penalty). No test prompt is in the training file (0 of 10,328 equal; 47 of the 4,006 new rows share an 8-word stock opening with one).
 
 
-## Prediction, 14 Dec 2026 about 07:40 UTC, written before the run: does the released adapter cost general knowledge?
+## Prediction, 14 Dec 2026 about 07:30 UTC, written before the run: does the released adapter cost general knowledge?
 
 Why now: Adaption's run pages, read today for the first time, show four AutoScientist adapters trained on these rows losing Adaption's own general-tasks comparison (36 to 43 against 58 to 65 for the base). The released plain LoRA was never measured outside rules. Test: `eval/general_mmlu.py` as committed with this note, sarvamai/mmlu-indic, 502 fixed questions (every 28th) in English and 10 Indian languages, base against base + `v4-plainlora`, most likely of A, B, C, D, one Kaggle T4 pair, once.
 
