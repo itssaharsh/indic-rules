@@ -184,3 +184,5 @@ The card said "a version difference". The two logs behind it (answer loss 1.73 u
 - Cause named "the code path" only if arm 3 is within 0.1 of arm 1, or 5.13.0 with the fast code (arm 4) within 0.1 of arm 2.
 - "Precision" only if the two float32 arms agree with each other to within 0.05 and one bfloat16 arm is more than 0.1 away from them; that arm is then the less accurate one.
 - Anything else is reported as "cause not found".
+
+Amendment, 14 Dec about 09:30 UTC, before either run started: no A10G has been free in Mumbai since 08:52 UTC, so both runs may also use an L4 (24 GB) or an L40S (48 GB), whichever machine comes first, both on the same one. Every comparison is between arms on that machine. All other rules stand, including that arms 1 and 2 must repeat the first logs to within 0.05. The GPU is named with the results.
