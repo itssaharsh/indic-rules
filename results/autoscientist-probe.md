@@ -11,7 +11,11 @@ Measured 8 and 9 Dec 2026 on Hugging Face Jobs (A10G). Adapter probed: the AutoS
 | 5.13.0 | base | 1.725 | 2.112 |
 | 5.13.0 | base + AutoScientist adapter | 0.749 | 0.986 |
 
-The tokenizer and chat template in the archive give the same token ids as the public ones, and loading the public weights with the archive's config changes nothing (same losses), so the difference is in how the library version computes the model, not in the files. AutoScientist's own training logs for Qwen3.5-4B start at a loss of 1.9 to 2.0; our plain LoRA on the public model starts at 0.96.
+The tokenizer and chat template in the archive give the same token ids as the public ones, and loading the public weights with the archive's config changes nothing (same losses), so the difference is in how the model is computed, not in the files.
+
+**Correction, 14 Dec 2026:** this page first put the difference down to the library version. The two runs also differ in code path: the 5.13.0 log says "The fast path is not available" and falls back to plain PyTorch for the linear-attention layers, the 5.27.0 log does not. Which of the two causes it is not isolated. The test that separates them, and how it will be read, is in [HYPOTHESES.md](../HYPOTHESES.md).
+
+AutoScientist's own training logs for Qwen3.5-4B start at a loss of 1.9 to 2.0; our plain LoRA on the public model starts at 0.96.
 
 Job logs, as printed:
 
