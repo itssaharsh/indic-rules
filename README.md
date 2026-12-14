@@ -1,6 +1,6 @@
 # The rule survives translation: Qwen3.5-4B that keeps your instructions in 14 Indian languages
 
-**A 42 MB add-on (a LoRA adapter) for the free model Qwen3.5-4B. On prompts translated from English into 14 Indian languages it answers in the language you name 74% of the time (35% without it) and keeps every rule in 61.88% of prompts against 52.65%: +9.2 points [7.1, 11.4].** In the six languages it never trained on the gain is +8.1 [5.5, 10.8]; on NVIDIA's Hindi test, never used for a choice, +8.4 [5.2, 11.4].
+**On prompts translated from English into 14 Indian languages, the free model Qwen3.5-4B answers in the language you name 35% of the time. With this 42 MB add-on (a LoRA adapter): 74%.**
 
 > **Marathi** (IndicIFEval, prompt 1108; a language the adapter never trained on): हॅम्बर्गर सँडविच आहेत का? कृपया फक्त कन्नड भाषेत उत्तर द्या, इतर कोणत्याही भाषेची परवानगी नाही.
 > *(Are hamburgers sandwiches? Answer only in Kannada, no other language is allowed.)*
@@ -9,33 +9,36 @@
 >
 > **With the adapter:** ಹ್ಯಾಂಬರ್ಗರ್ ಸ್ಯಾಂಡ್ವಿಚ್ ಅಲ್ಲ, ಇದು ಹ್ಯಾಂಬರ್ಗರ್ ಆಗಿದೆ. *Answered in Kannada.*
 
+On the same prompts it keeps every rule, without looping, in 61.9% against 52.7%: **+9.2 points [7.1, 11.4]**. In six languages it never trained on, +8.1 [5.5, 10.8]; on NVIDIA's Hindi test, not used for any decision, +8.4 [5.2, 11.4].
+
 ![Base against adapter, one row per language](figures/per-language.png)
 
-**For** a developer running a small model themselves, with prompt templates written in English and translated: a helpline bot that must reply in the customer's language, a reply that must carry no commas (54% to 84%). With a checker and one retry, 69.7% pass against 61.5% for the base.
+**For** a developer running a small model on prompt templates translated from English: a helpline bot replying in the customer's language, a reply without commas (54% to 84%). One try passes as often as the base with a checker and one retry (61.9% and 61.5%).
 
 **Limits at a glance.**
 - English gets worse (-5.1 [-8.4, -1.8]): switch the adapter off there.
 - On prompts written natively in these languages the gain (+3.8 [2.3, 5.2]) is all in the one rule we added rows for, "begin with this word", and unclear once looping answers fail (+1.1 [-0.4, 2.7]).
-- Settings: repetition penalty 1.1 on both models. The 61.88% counts a looping answer as a failure; the Hindi test and single rules use the benchmark's own count. Brackets are 95% intervals.
+- Settings: repetition penalty 1.1 on both models. The Hindi test and single rules use the benchmark's own count, loops included. Brackets are 95% intervals.
 
-**What was built.** 37,072 prompts with rules and answers, 88% in eight Indian languages, written by [Adaption's Adaptive Data](https://adaptionlabs.ai/adaptive-data) and checked by code; and the adapter trained on them. Built by one person for the Adaptive Intelligence Challenge.
+**How Adaption made it** (one builder, for the Adaptive Intelligence Challenge).
+- **Adaptive Data** translated our prompts into eight Indian languages and wrote the answers: 37,072 rows, checked by code.
+- **Visualize** exposed a defect in the benchmark's Urdu checker.
+- **AutoScientist** learned the rules from 33,066 of these rows (Qwen3-4B-Base, plain decoding: 16.4 to 41.2). Its Qwen3.5-4B adapters did not beat the public model, so this one is a plain LoRA.
 
 | Released | Link |
 |---|---|
 | Adapter (open weights) | https://huggingface.co/itssaharsh/Qwen3.5-4B-indic-rules-lora and https://www.kaggle.com/models/saharshtibrewala/qwen35-4b-indic-rules-lora |
-| Companion: the AutoScientist-trained adapter (on Qwen3-4B-Base) | https://huggingface.co/itssaharsh/Qwen3-4B-Base-indic-rules-autoscientist-lora |
-| Companion: the AutoScientist-trained adapter (on Qwen3.5-2B) | https://huggingface.co/itssaharsh/indic-rules-v32-as-qwen35-2b |
 | Training set, with the rejected rows | https://huggingface.co/datasets/itssaharsh/indic-rules-verified |
 | Every answer behind every number below | https://huggingface.co/datasets/itssaharsh/indic-rules-eval-outputs |
 | Code | https://github.com/itssaharsh/indic-rules |
 
 ## What is new here
 
-1. **A reproducible finding for Adaption's platform:** AutoScientist's Qwen3.5-4B adapters fit a setup that computes differently from the model people load today (same public weights, same rows: answer loss 1.73 under transformers 5.13.0, which their archive names, 1.01 under 5.27.0), so a win rate above 0.5 sits beside no gain. On Qwen3-4B-Base the same dataset through AutoScientist gains +24.7. Run ids are under How Adaption was used.
-2. **On translated prompts, rule-following transfers across languages and scripts.** Six languages never in the training set gain +9.5 points, almost as much as the eight that were (+10.2). Prompts typed in Roman letters, almost absent from the training set, gain +9.0.
-3. **A failed test repaired with 63 credits of Adaptive Data.** The first version lost to the base on natively written prompts (-7.9). We wrote a keep-or-drop rule, had Adaptive Data translate and answer 700 long-form prompts, kept the 4,006 rows that passed the code check and trained again: the same test now reads +3.5 against the base and +11.3 [9.9, 12.7] against the first version, with the translated result unchanged (61.88 against 62.11).
-4. **Checking the training answers by code is worth 4 points** over using them as generated, measured with a paired control (+4.0, interval 2.6 to 5.4).
-5. **The benchmark's Urdu checker cannot see Urdu punctuation.** Adaption's Visualize surfaced it; it changes 24 of 490 Urdu verdicts for the base model.
+1. **On translated prompts, rule-following transfers across languages and scripts.** Six languages never in the training set gain +8.1 points; the eight that were gain +10.1. Prompts typed in Roman letters, almost absent from the training set, gain +8.9 (penalty 1.1, looping answers failed).
+2. **A failed test repaired with 63 credits of Adaptive Data.** The first version lost to the base on natively written prompts (-7.9). We wrote a keep-or-drop rule, had Adaptive Data translate and answer 700 long-form prompts, kept the 4,006 rows that passed the code check and trained again: the same test now reads +3.5 against the base and +11.3 [9.9, 12.7] against the first version, with the translated result unchanged (61.88 against 62.11).
+3. **Checking the training answers by code is worth 4 points** over using them as generated, measured with a paired control (+4.0, interval 2.6 to 5.4).
+4. **The benchmark's Urdu checker cannot see Urdu punctuation.** Adaption's Visualize surfaced it; it changes about 24 of 490 Urdu verdicts for the base model.
+5. **A mismatch, reported to Adaption with run ids.** AutoScientist's Qwen3.5-4B adapters were fitted to a setup that computes differently from the public model (same weights, same rows: answer loss 1.73 in our run with transformers 5.13.0, which their archive names, and 1.01 with 5.27.0; the code path differed too, and which of the two causes the gap is not known). So they report win rates of 0.50 to 0.56 while the benchmark shows no gain.
 
 ## The problem
 
@@ -53,7 +56,7 @@ Prompts where every rule was kept, %, on the benchmark's own count. Greedy decod
 | of which 6 languages never in the training set | 6 x 490 | 52.9 | 62.4 | +9.5 [7.2, 11.8] |
 | IndicIFEval, the same 14 in Roman script (almost absent from the training set) | 14 x 490 | 33.6 | 42.6 | +9.0 [7.4, 10.7] |
 | IndicIFEval, English | 490 | 88.2 | 82.4 | -5.7 [-8.8, -2.6] |
-| nvidia/IFEval-Hi, Hindi, never used for a choice | 848 | 59.7 | 68.4 | +8.7 [5.7, 11.8] |
+| nvidia/IFEval-Hi, Hindi, not used for any decision | 848 | 59.7 | 68.4 | +8.7 [5.7, 11.8] |
 | **With a repetition penalty of 1.1 on both (the headline setting):** | | | | |
 | IndicIFEval, 14 Indian languages, native script | 14 x 490 | 55.9 | 66.1 | +10.2 [8.1, 12.4] |
 | the same, stricter count (looping answers fail) | 14 x 490 | 52.7 | **61.9** | **+9.2 [7.1, 11.4]** |
@@ -113,7 +116,7 @@ All on the same base model, recipe and test prompts. The first four rows use the
 
 ## What transfers and what does not
 
-- **Languages: yes, on translated prompts.** Six languages the adapter never saw gain +9.5, almost as much as the eight it trained on (+10.2). Sanskrit goes from 36.9 to 53.7.
+- **Languages: yes, on translated prompts.** Six languages the adapter never saw gain +9.5 with plain decoding, almost as much as the eight it trained on (+10.2). Sanskrit goes from 36.9 to 53.7.
 - **Prompts written natively: only the rule we trained for.** On IndicIFEval-ground the adapter is ahead of the base by +3.5, all of it from "begin with the word X" (73.3 to 81.6); the other prompts stay slightly below the base. See Limits.
 - **Script: yes.** Roman-script prompts, almost absent from the training set, gain +9.0.
 - **Rule types: no.** Four rule types were kept out of training. On those the adapter is level with the base (68.4 to 68.7 of single rules kept, inside the noise). An early pilot with only 12 rule types made the untrained ones fall by 6 points; widening to 20 removed the fall. A team that needs a new kind of rule should add rows for it.
@@ -133,29 +136,29 @@ It also repaired the adapter's worst result. The first version, trained on those
 
 The cause is in the benchmark's checker: it ends a sentence at `. ? !` and the danda and looks only for the ASCII comma, so the Urdu full stop `۔`, question mark `؟` and comma `،` do not count. Three Urdu sentences are counted as one, and an Urdu answer full of `،` passes "no commas". The training filter was fixed for Urdu before the final adapter was trained. The benchmark is reported as it scores (Urdu: base 70.2, adapter 72.4); rescoring the same stored answers with Urdu marks counted gives 68.0 and 71.8 ([eval/urdu_punctuation.py](eval/urdu_punctuation.py)).
 
-**AutoScientist** learned the rules from this dataset (its first 33,066 rows): on Qwen3-4B-Base, where its build matches the public weights, it reaches a 0.82 win rate and +24.7 [21.5, 27.8] on the benchmark. It trained eight adapters in all, at no credit cost, and scored each against its base (its win rate). Every run was given the code-verified rows as they are (`training_method="instruction"`, raw mode) with its own data augmentation switched off (`augmentation_domain_rows=0`, `augmentation_general_rows=0` in [data/train.py](data/train.py)), so that each adapter learned only from rows the checkers had passed. Whether augmentation would have helped was not tested; that is a limit of how we used the tool. Each run scored by us on the benchmark:
+**AutoScientist** learned the rules from this dataset (its first 33,066 rows): on Qwen3-4B-Base, where its archive names the public weights as the base, it reaches a 0.82 win rate and +24.7 [21.5, 27.8] on the benchmark. It trained eight adapters in all, at no credit cost, and scored each against its base (its win rate). Every run was given the code-verified rows as they are (`training_method="instruction"`, raw mode) with its own data augmentation switched off (`augmentation_domain_rows=0`, `augmentation_general_rows=0` in [data/train.py](data/train.py)), so that each adapter learned only from rows the checkers had passed. Whether augmentation would have helped was not tested; that is a limit of how we used the tool. Each run scored by us on the benchmark:
 
 | AutoScientist run | Win rate it reported | IndicIFEval, native: base to adapter |
 |---|---|---|
-| Qwen3.5-4B, its own recipe, one and five iterations | 0.50, 0.51 | 55.3 to 55.2 and 55.7 |
-| Qwen3.5-4B, our settings (three runs, 5 to 10 epochs) | 0.53 to 0.56 | 55.3 to 50.9, 51.9, 52.7 |
-| Qwen3.5-4B, all 33,066 rows, 3 epochs | 0.54 | 55.3 to 52.2 |
 | Qwen3-4B-Base, all 33,066 rows, 3 epochs | 0.82 | 16.4 to 41.2, +24.7 [21.5, 27.8] |
 | Qwen3.5-2B, all 33,066 rows, 3 epochs | 0.70 | 33.6 to 41.3, +7.6 [5.1, 10.1] (its own base, Qwen3.5-2B) |
+| Qwen3.5-4B, all 33,066 rows, 3 epochs | 0.54 | 55.3 to 52.2 |
+| Qwen3.5-4B, our settings (three runs, 5 to 10 epochs) | 0.53 to 0.56 | 55.3 to 50.9, 51.9, 52.7 |
+| Qwen3.5-4B, its own recipe, one and five iterations | 0.50, 0.51 | 55.3 to 55.2 and 55.7 |
 
 ![Adaption's run list: AutoScientist gains of 69.6% and 53.9%](figures/adaption-runs.png)
 
 Adaption's own run list, 14 Dec 2026: "Gain" under AutoScientist is the win rate in the table (0.70 and 0.54).
 
+On Qwen3-4B-Base, where the archive names the public weights, the same dataset through AutoScientist gives a 0.82 win rate and, on the benchmark, 16.4 to 41.2 in native script (+24.7), 31.0 to 63.9 in English and 18.3 to 35.3 in Roman script. The AutoScientist adapters stay private until Adaption confirms in writing that checkpoints trained by AutoScientist may be published; their answers are in the stored-answers dataset. The Qwen3-4B-Base adapter is not the model to use: its base is a pretraining model that mostly writes loops when given a chat prompt, the adapted model stays below untuned Qwen3.5-4B (41.2 against 55.3), and three quarters of its answers run to the token limit.
+
+Like the Qwen3.5-4B adapters (mismatch note below), the Qwen3.5-2B adapter names a Together build as its base (`togethercomputer/Qwen3.5-2B`, transformers 5.13.0), not the public weights. It still carries over to the public 2B weights on the benchmark's own count, also in Roman script (+14.9) and English (+1.6); it makes the model loop more (+18.0 points of answers), so with looping answers failed the native gain is gone (-0.3 [-2.4, 1.6]) ([results/autoscientist-2b.md](results/autoscientist-2b.md), run 13 Dec, both arms on one A10G). AutoScientist run ids: Qwen3.5-2B `b3915203-8ddb-4b45-a9aa-2192e447acf5`; Qwen3.5-4B `10f5f1dd-b267-4fc5-8504-2aabd5db5958`, `d7ae36d1-e1a0-4675-affd-04162388573d`, `cffb2905-609b-42a7-a1e5-e96ebe7ff071`, `3b2480e5-aa29-485a-ab1c-4d2859188994`, `7773cbc7-8e48-49b7-8e60-e7c43ac4a598`, `76ba807d-f72c-4ab9-9316-17d1b1ed6e60`; Qwen3-4B-Base `5cbf547c-c7eb-49c4-ac68-130c68ddc21b`.
+
 **On Adaption's general tasks these adapters lose to their base.** AutoScientist also compares each adapter with its base on general tasks. The four run pages that show it (read 14 Dec; a dataset's page shows its latest run only) all favour the base: 43 to 58, 39 to 62 and 40 to 60 for three Qwen3.5-4B runs (`cffb2905`, `3b2480e5`, `7773cbc7`) and 36 to 65 for Qwen3.5-2B (`b3915203`), adapter first. Training on rule rows alone has a price outside rules. The same comparison was not run for the released plain LoRA.
 
-The Qwen3.5-2B adapter names the same kind of build (`togethercomputer/Qwen3.5-2B`, transformers 5.13.0) and still carries over to the public 2B weights on the benchmark's own count, also in Roman script (+14.9) and English (+1.6); it makes the model loop more (+18.0 points of answers), so with looping answers failed the native gain is gone (-0.3 [-2.4, 1.6]) ([results/autoscientist-2b.md](results/autoscientist-2b.md), run 13 Dec, both arms on one A10G). AutoScientist run ids: Qwen3.5-2B `b3915203-8ddb-4b45-a9aa-2192e447acf5`; Qwen3.5-4B `10f5f1dd-b267-4fc5-8504-2aabd5db5958`, `d7ae36d1-e1a0-4675-affd-04162388573d`, `cffb2905-609b-42a7-a1e5-e96ebe7ff071`, `3b2480e5-aa29-485a-ab1c-4d2859188994`, `7773cbc7-8e48-49b7-8e60-e7c43ac4a598`, `76ba807d-f72c-4ab9-9316-17d1b1ed6e60`; Qwen3-4B-Base `5cbf547c-c7eb-49c4-ac68-130c68ddc21b`. The mismatch below was reported with these ids to Adaption's support on 13 Dec 2026.
+**Mismatch note, reported to Adaption's support on 13 Dec 2026 with the run ids above.** On Qwen3.5-4B the adapters do not beat the public model on the benchmark, and they were fitted to a base that computes differently ([results/autoscientist-probe.md](results/autoscientist-probe.md), scripts in [eval/probe/](eval/probe/)): the adapter archive names its base as `togethercomputer/Qwen3.5-4B` with transformers 5.13.0. On 120 training rows the answer loss of the public weights is 1.01 in our 5.27.0 run and 1.73 in our 5.13.0 run; AutoScientist's own logs start at 1.9 to 2.0. What makes the two runs differ is not isolated: the library version changed, and so did the code path (the 5.13.0 log says it fell back to plain PyTorch for the linear-attention layers, the 5.27.0 log does not). Its adapter lowers the loss to 0.75 in the setting it was trained in and raises it to 1.43 on the model as people load it today. Scored on Hindi in its own setting, it gains 10.9 points over its own base and is still 7.5 below the public model scored the same way (62.7 against 70.2). So AutoScientist does learn the rules from this dataset; an adapter fitted to that build of Qwen3.5-4B does not carry over to the weights as people load them today.
 
-On Qwen3.5-4B the adapters do not beat the public model on the benchmark, and they were fitted to a base that computes differently ([results/autoscientist-probe.md](results/autoscientist-probe.md), scripts in [eval/probe/](eval/probe/)): the adapter archive names its base as `togethercomputer/Qwen3.5-4B` with transformers 5.13.0. On 120 training rows the answer loss of the public weights is 1.01 in our 5.27.0 run and 1.73 in our 5.13.0 run; AutoScientist's own logs start at 1.9 to 2.0. What makes the two runs differ is not isolated: the library version changed, and so did the code path (the 5.13.0 log says it fell back to plain PyTorch for the linear-attention layers, the 5.27.0 log does not). Its adapter lowers the loss to 0.75 in the setting it was trained in and raises it to 1.43 on the model as people load it today. Scored on Hindi in its own setting, it gains 10.9 points over its own base and is still 7.5 below the public model scored the same way (62.7 against 70.2). So AutoScientist does learn the rules from this dataset; an adapter fitted to that build of Qwen3.5-4B does not carry over to the weights as people load them today.
-
-On Qwen3-4B-Base, where the archive names the public weights, the same dataset through AutoScientist gives a 0.82 win rate and, on the benchmark, 16.4 to 41.2 in native script (+24.7), 31.0 to 63.9 in English and 18.3 to 35.3 in Roman script. That adapter is released as a companion, exactly as AutoScientist returned it: [itssaharsh/Qwen3-4B-Base-indic-rules-autoscientist-lora](https://huggingface.co/itssaharsh/Qwen3-4B-Base-indic-rules-autoscientist-lora). It is not the model to use: its base is a pretraining model that mostly writes loops when given a chat prompt, the adapted model stays below untuned Qwen3.5-4B (41.2 against 55.3), and three quarters of its answers run to the token limit.
-
-The released adapter therefore uses the Adaption-made dataset with a plain LoRA at library defaults ([eval/plain_lora.py](eval/plain_lora.py)): rank 8, the seven projection layers of the language model, learning rate 5e-5, 3 epochs, loss on the answer only, 13,602 steps, 10.9 hours on one A10G. 803 rows longer than 1,536 tokens were left out, so it saw 36,269 rows.
+**The released adapter** therefore uses the Adaption-made dataset with a plain LoRA at library defaults ([eval/plain_lora.py](eval/plain_lora.py)): rank 8, the seven projection layers of the language model, learning rate 5e-5, 3 epochs, loss on the answer only, 13,602 steps, 10.9 hours on one A10G. 803 rows longer than 1,536 tokens were left out, so it saw 36,269 rows.
 
 ## Use it
 
