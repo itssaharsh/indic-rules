@@ -172,3 +172,15 @@ Why now: Adaption's run pages, read today for the first time, show four AutoScie
 - Expected: the mean over the 10 Indian languages moves by less than 2 points either way.
 - Read as a cost if the 95% interval of that mean lies wholly below zero, whatever its size; as "no cost found" only if the interval contains zero and its lower end is above -2; otherwise as undecided.
 - Reported on the card whatever the outcome. It measures knowledge questions, not the quality of free answers, which is what Adaption's comparison judges, so it cannot cancel that result. It changes nothing about which adapter is the entry.
+
+Amendment, 14 Dec about 08:55 UTC, before the general-knowledge run: Kaggle's queue had not started it, so it runs once on one A10G (AWS) instead of a T4 pair. Script, questions and reading rule unchanged.
+
+## Reading rule, 14 Dec 2026 about 08:55 UTC, written before the run: why do the AutoScientist adapters for Qwen3.5-4B not carry over?
+
+The card said "a version difference". The two logs behind it (answer loss 1.73 under transformers 5.13.0, 1.01 under 5.27.0) also differ in the code that ran: plain PyTorch in the first, the library's default fast code in the second. `eval/probe/version_or_path.sh` runs eight arms on one A10G with the same token ids.
+
+- Arms 1 and 2 must repeat the first logs to within 0.05, or nothing is concluded.
+- Cause named "the library version" only if 5.27.0 on plain PyTorch code (arm 3) is within 0.1 of arm 2 and arm 1 is not; arms 5 and 6 then say between which releases it changed.
+- Cause named "the code path" only if arm 3 is within 0.1 of arm 1, or 5.13.0 with the fast code (arm 4) within 0.1 of arm 2.
+- "Precision" only if the two float32 arms agree with each other to within 0.05 and one bfloat16 arm is more than 0.1 away from them; that arm is then the less accurate one.
+- Anything else is reported as "cause not found".
