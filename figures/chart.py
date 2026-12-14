@@ -23,7 +23,8 @@ def per_split(path, model, arm):
     cells = lambda line: [c.strip() for c in line.strip().strip("|").split("|")]
     head = cells(lines[1])
     row = next(cells(l) for l in lines[3:] if cells(l)[:2] == [model, arm])
-    return {s: float(v) for s, v in zip(head[2:], row[2:]) if v != "-"}
+    exact = lambda v: round(float(v) * 4.9) / 4.9  # the table is rounded; every split has 490 prompts, so this gives back the exact rate
+    return {s: exact(v) for s, v in zip(head[2:], row[2:]) if v != "-"}
 
 
 if __name__ == "__main__":

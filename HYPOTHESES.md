@@ -1,5 +1,7 @@
 # Hypotheses, written before any training run
 
+Note, 14 Dec 2026: `results/` now holds the tables of the released adapter (version 4, `v4-plainlora`). The tables this file cites for `v32-plainlora` before that date (`ground.md`, `ground-rules.md`, `penalty.md`, `penalty-subset.md`, `peers.md`, `retry.md`, `repetition.md`, `ifeval-hi.md`) are unchanged in `results/v32/`.
+
 Committed on 7 Dec 2026, before any dataset was built or any adapter trained. The commit time of this file is the record.
 
 ## What is already measured (base models, our own runs, 7 Dec 2026)

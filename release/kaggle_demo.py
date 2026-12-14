@@ -1,16 +1,16 @@
 """The rule survives translation: Qwen3.5-4B plus a 42 MB LoRA adapter keeps the rules more often in prompts translated
-from English into 14 Indian languages: with a repetition penalty of 1.1 on both, 52.65% to 62.11% of IndicIFEval prompts
-with every rule kept and no looping, +9.5 points (95% interval 7.4 to 11.6; +10.5 on the benchmark's own count). On
-prompts written natively in those languages it does worse (-13.9 with the penalty, -7.9 without); use the base model there. For developers whose code reads a
-small model's Indian-language answers.
+from English into 14 Indian languages: with a repetition penalty of 1.1 on both, 52.65% to 61.88% of IndicIFEval prompts
+with every rule kept and no looping, +9.2 points (95% interval 7.1 to 11.4; +10.2 on the benchmark's own count). On
+prompts written natively in those languages the gain is +3.8 on the benchmark's own count, all of it in the rule "begin with this word".
+For developers whose code reads a small model's Indian-language answers.
 
 Two real prompts and the stored answers, repetition penalty 1.1 (full numbers and method: the model card):
   Hindi (nvidia/IFEval-Hi): "...अपने जवाब को दोहरे उद्धरण चिह्नों में लिखे।" (write the answer inside double quotation marks)
     base:    हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को एक अदम्य ताकत और सहानुभूति से भर देती है। ...   no quotation marks
-    adapter: "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनाती है। ... बन सकता है।"   rule kept
-  Bengali (IndicIFEval 1508): a haiku about a lion with the keywords বনসমূহ and "ধাঁধা", no commas
-    base:    গরম বন, / পাহাড়ের ধাঁধা, / চোখে পড়ে না সিংহ।   two commas, keyword missing
-    adapter: বনসমূহে ঘুরে বেড়ায় / ধাঁধার মতো অদৃশ্য হয়ে যায় / চোখে পড়ে না শিকার   both rules kept
+    adapter: "हाँ, मुझे लगता है कि भारतीय संस्कृति की विविधता हमारे समाज को मजबूत बनाती है। ... सामंजस्य बढ़ते हैं।"   rule kept
+  Marathi (IndicIFEval 1108; a language the adapter never trained on): are hamburgers sandwiches? answer only in Kannada
+    base:    हॅम्बर्गर सँडविच आहे.   answered in Marathi
+    adapter: ಹ್ಯಾಂಬರ್ಗರ್ ಸ್ಯಾಂಡ್ವಿಚ್ ಅಲ್ಲ, ಇದು ಹ್ಯಾಂಬರ್ಗರ್ ಆಗಿದೆ.   answered in Kannada
 
 This notebook answers N prompts from each of the 14 Indian-language splits (56 by default) with the base model and with the
 adapter (greedy, repetition penalty 1.1, at most 1,280 new tokens, thinking off) and prints the benchmark checker's verdicts and one answer pair.
