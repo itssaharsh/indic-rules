@@ -105,7 +105,7 @@ Scored on the public `Qwen/Qwen3.5-2B` weights with IndicIFEval (greedy, at most
 | English | 71.6 | 73.3 | +1.6 [-2.5, 5.9] |
 
 **It loops more:** 62.4% of its native-script answers repeat themselves against 44.4% for the untuned model. With looping answers counted as failures the
-native-script gain is gone (-0.3 [-2.4, 1.6]) and English falls (-6.3 [-11.0, -1.8]); Roman script keeps +9.5. Full table: [results/autoscientist-2b.md]({CODE}/blob/main/results/autoscientist-2b.md).
+native-script gain is gone (-0.3 [-2.4, 1.6]) and English falls (-6.3 [-11.0, -1.8]); Roman script keeps +9.5. On Adaption's own general tasks the adapter also loses to its base, 36 to 65 (run page, read 14 Dec 2026). Full table: [results/autoscientist-2b.md]({CODE}/blob/main/results/autoscientist-2b.md).
 
 Load it with `peft.PeftModel.from_pretrained(model, "{COMPANION_2B}")` on `Qwen/Qwen3.5-2B`. Licence: Apache-2.0, as the base model.
 """
